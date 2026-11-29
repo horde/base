@@ -94,12 +94,14 @@ class LoginService
 
         // Routed requests (/auth/login) run without the global $prefs:
         // apply the guest default language before any text is built. A
-        // language already chosen in the session still wins.
+        // language already chosen in the session still wins, unless the
+        // language pref is locked.
         $guestPrefs = $this->guestPrefs();
-        if ($guestPrefs !== null) {
+        $lockedLanguage = $this->lockedLanguage();
+        if ($lockedLanguage !== null || $guestPrefs !== null) {
             try {
                 $this->registry->setLanguageEnvironment(
-                    $guestPrefs->getValue('language') ?: null,
+                    $lockedLanguage ?? ($guestPrefs->getValue('language') ?: null),
                     'horde'
                 );
             } catch (Throwable $e) {
@@ -275,10 +277,15 @@ class LoginService
             return new LoginResult(success: false, errorCode: 'badlogin');
         }
 
-        // Language change
-        if (!empty($attempt->newLang)) {
+        // Language change. A locked language pref wins over the login
+        // screen selection. Horde_Core_Auth_Application carries the
+        // session language across its session reset into setAuth(), and
+        // the language cascade does not see the prefs loaded there, so
+        // the locked value must be in the session before authenticating.
+        $language = $this->lockedLanguage() ?? ($attempt->newLang ?: null);
+        if ($language !== null) {
             try {
-                $this->registry->setLanguageEnvironment($attempt->newLang);
+                $this->registry->setLanguageEnvironment($language);
             } catch (Throwable $e) {
                 // Ignore language change errors (including ValueError on empty textdomain)
             }
@@ -928,6 +935,24 @@ class LoginService
     {
         $language = $GLOBALS['language'] ?? null;
         return is_string($language) && $language !== '' ? $language : 'en_US';
+    }
+
+    /**
+     * The language pref value when it is locked, null otherwise.
+     *
+     * A locked pref has the same value for every user, so the guest
+     * defaults (or the loaded global $prefs) carry it.
+     */
+    private function lockedLanguage(): ?string
+    {
+        // Lock state is deployment-wide and ignores UID.
+        $uid = $this->session->getAuthId() ?? '';
+        if (!$this->prefsService->isLocked($uid, 'horde', 'language')) {
+            return null;
+        }
+        $prefs = $GLOBALS['prefs'] ?? $this->guestPrefs();
+        $language = $prefs?->getValue('language');
+        return is_string($language) && $language !== '' ? $language : null;
     }
 
     /**
