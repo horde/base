@@ -39,17 +39,33 @@ var HordeCategoryPrefs = {
 
     colorPicker: function(e)
     {
-        var elt = e.target,
-            input = elt.parentElement.previousElementSibling;
+        var elt = e.target.closest('.categoryColorPicker');
+        if (!elt) {
+            return;
+        }
+
+        var input = elt.parentElement.previousElementSibling;
         while (input && input.tagName !== 'INPUT') {
             input = input.previousElementSibling;
         }
+        if (!input) {
+            return;
+        }
 
-        new ColorPicker({
-            color: input.value,
-            offsetParent: elt,
-            update: [ [ input, 'value' ], [ input, 'background' ] ]
-        });
+        /* Use the browser's built-in colour picker instead of the legacy
+         * PrototypeJS ColorPicker. Fire native 'input'/'change' events so the
+         * value is persisted when the preferences form is saved. */
+        if (typeof input.showPicker === 'function') {
+            try {
+                input.showPicker();
+            } catch (ex) {
+                input.focus();
+                input.click();
+            }
+        } else {
+            input.focus();
+            input.click();
+        }
 
         e.preventDefault();
     },
