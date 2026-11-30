@@ -51,10 +51,10 @@ var FormGhost = Class.create({
             css: 'formGhost'
         }, opts || {});
 
-        this.elt.observe('keydown', this.keydownHandler.bindAsEventListener(this));
-        this.elt.observe('focus', this.unghost.bind(this));
-        this.elt.observe('blur', this.ghost.bind(this));
-        this.elt.up('FORM').observe('submit', function(e) {
+        this.elt.addEventListener('keydown', this.keydownHandler.bind(this));
+        this.elt.addEventListener('focus', this.unghost.bind(this));
+        this.elt.addEventListener('blur', this.ghost.bind(this));
+        this.elt.up('FORM').addEventListener('submit', function(e) {
             this.submit(e, this.elt.up('FORM'));
         }.bind(this));
 
@@ -112,16 +112,16 @@ var FormGhost = Class.create({
         this.elt.fire('FormGhost:submit');
 
         if (!action || action.empty() || action == '#') {
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
     /* Keydown event handler */
     keydownHandler: function(e)
     {
-        var elt = e.element(),
+        var elt = e.target,
             kc = e.keyCode || e.charCode,
-            form = e.findElement('FORM');
+            form = e.target.closest('FORM');
 
         if (form && elt == this.elt) {
             switch (kc) {
@@ -130,7 +130,7 @@ var FormGhost = Class.create({
                 // Catch escapes.
                 if (kc == Event.KEY_ESC || !elt.getValue()) {
                     this.elt.fire('FormGhost:reset');
-                    e.stop();
+                    e.preventDefault(); e.stopPropagation();
                 }
                 elt.blur();
                 break;

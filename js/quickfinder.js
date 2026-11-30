@@ -51,7 +51,7 @@ var QuickFinder = {
             input.filterEmpty = $(filterEmpty);
         }
 
-        input.observe('keyup', this.onKeyUp.bindAsEventListener(this));
+        input.addEventListener('keyup', this.onKeyUp.bind(this));
 
         for (i = 0, i_max = input.filterTargets.length; i < i_max; i++) {
             input.filterTargets[i].childElements().each(function(line) {
@@ -67,7 +67,7 @@ var QuickFinder = {
     },
 
     onKeyUp: function(e) {
-        var input = e.element();
+        var input = e.target;
         if (input.filterTargets) {
             this.filter(input);
         }
@@ -97,6 +97,6 @@ var QuickFinder = {
 
 };
 
-document.observe('dom:loaded', function() {
+document.addEventListener('DOMContentLoaded', function() {
     $$('input').each(QuickFinder.attachBehavior.bind(QuickFinder));
 });
