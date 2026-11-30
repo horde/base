@@ -79,5 +79,6 @@ $page_output->header([
     'title' => _("My Portal Layout"),
 ]);
 $notification->notify(['listeners' => 'status']);
+$token = $session->getToken();
 require HORDE_TEMPLATES . '/portal/edit.inc';
 $page_output->footer();
