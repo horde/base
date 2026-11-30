@@ -239,7 +239,6 @@ class HealthCheckService
                 $reflection = new ReflectionClass($handler);
                 if ($reflection->hasProperty('backend')) {
                     $backendProperty = $reflection->getProperty('backend');
-                    $backendProperty->setAccessible(true);
                     $storageBackend = $backendProperty->getValue($handler);
 
                     if ($storageBackend !== null) {
@@ -502,7 +501,6 @@ class HealthCheckService
                         $reflection = new ReflectionClass($auth);
                         if ($reflection->hasProperty('_base')) {
                             $baseProperty = $reflection->getProperty('_base');
-                            $baseProperty->setAccessible(true);
                             $baseDriver = $baseProperty->getValue($auth);
 
                             if ($baseDriver !== null) {

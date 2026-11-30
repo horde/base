@@ -26,7 +26,6 @@ class FormTest extends TestCase
     {
         $form = $this->createFormWithoutConstructor();
         $method = (new ReflectionClass($form))->getMethod('_filterActiveSyncConfig');
-        $method->setAccessible(true);
 
         $config = [
             'general' => ['foo' => 'bar'],
@@ -43,7 +42,6 @@ class FormTest extends TestCase
     {
         $form = $this->createFormWithoutConstructor();
         $method = (new ReflectionClass($form))->getMethod('_filterActiveSyncConfig');
-        $method->setAccessible(true);
 
         $config = [
             'uniqid1' => ['tab' => 'general', 'desc' => 'General'],

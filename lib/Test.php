@@ -505,7 +505,6 @@ class Horde_Test
     {
         if (extension_loaded('fileinfo')
             && ($res = @finfo_open())) {
-            finfo_close($res);
             return true;
         }
 
@@ -1108,7 +1107,6 @@ class Horde_Test
                     $reflection = new ReflectionClass($handler);
                     if ($reflection->hasProperty('backend')) {
                         $backendProperty = $reflection->getProperty('backend');
-                        $backendProperty->setAccessible(true);
                         $storageBackend = $backendProperty->getValue($handler);
 
                         if ($storageBackend !== null) {
@@ -1448,7 +1446,6 @@ class Horde_Test
                                     $reflection = new ReflectionClass($auth);
                                     if ($reflection->hasProperty('_base')) {
                                         $baseProperty = $reflection->getProperty('_base');
-                                        $baseProperty->setAccessible(true);
                                         $baseDriver = $baseProperty->getValue($auth);
 
                                         if ($baseDriver !== null) {
@@ -1543,7 +1540,6 @@ class Horde_Test
                 $response = curl_exec($ch);
                 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $error = curl_error($ch);
-                curl_close($ch);
 
                 if ($httpCode === 200) {
                     $output .= $this->_outputLine([
