@@ -13,18 +13,18 @@ var HordeSidebar = {
     refreshEvents: function()
     {
         $('horde-sidebar').select('div.horde-resources div').each(function(s) {
-            s.observe('mouseover', s.addClassName.curry('horde-resource-over'));
-            s.observe('mouseout', s.removeClassName.curry('horde-resource-over'));
+            s.addEventListener('mouseover', function() { s.classList.add('horde-resource-over'); });
+            s.addEventListener('mouseout', function() { s.classList.remove('horde-resource-over'); });
         });
     },
 
     clickHandler: function(e)
     {
-        if (e.isRightClick() || typeof e.element != 'function') {
+        if ((e.button === 2) || !e.target) {
             return;
         }
 
-        var elt = e.element(),
+        var elt = e.target,
             params = ';DOMAIN=' + this.opts.cookieDomain
                 + ';PATH=' + this.opts.cookiePath + ';';
 
@@ -196,5 +196,5 @@ var HordeSidebar = {
     }
 };
 
-document.observe('dom:loaded', HordeSidebar.onDomLoad.bind(HordeSidebar));
-document.observe('click', HordeSidebar.clickHandler.bindAsEventListener(HordeSidebar));
+document.addEventListener('DOMContentLoaded', HordeSidebar.onDomLoad.bind(HordeSidebar));
+document.addEventListener('click', HordeSidebar.clickHandler.bind(HordeSidebar));

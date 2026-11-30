@@ -143,15 +143,15 @@ var DragDrop = {
                 this.div = new Element('DIV', { className: obj.options.classname }).setStyle({ position: 'absolute' }).hide();
                 $(document.body).insert(this.div);
 
-                func = this._mouseHandler.bindAsEventListener(this);
-                document.observe('mousedown', func);
-                document.observe('mousemove', func);
-                document.observe('mouseup', func);
-                document.observe('keydown', func);
-                document.observe('keyup', func);
+                func = this._mouseHandler.bind(this);
+                document.addEventListener('mousedown', func);
+                document.addEventListener('mousemove', func);
+                document.addEventListener('mouseup', func);
+                document.addEventListener('keydown', func);
+                document.addEventListener('keyup', func);
 
                 if (Prototype.Browser.IE) {
-                    document.observe('selectstart', func);
+                    document.addEventListener('selectstart', func);
                 }
             }
 
@@ -201,7 +201,7 @@ var DragDrop = {
 
             case 'mousedown':
                 if (this.drags.size() &&
-                    (elt = e.findElement('.DragElt'))) {
+                    (elt = e.target.closest('.DragElt'))) {
                     this.getDrag(elt).mouseDown(e);
                 }
                 break;
@@ -220,7 +220,7 @@ var DragDrop = {
 
             case 'selectstart':
                 if (this.drag) {
-                    e.stop();
+                    e.preventDefault(); e.stopPropagation();
                 }
                 break;
             }
@@ -306,7 +306,7 @@ Drag = Class.create({
 
     mouseDown: function(e)
     {
-        if (!this.options.rightclick && e.isRightClick()) {
+        if (!this.options.rightclick && (e.button === 2)) {
             return;
         }
 
@@ -341,7 +341,7 @@ Drag = Class.create({
         // Stop event to prevent text selection. Gecko is handled in
         // initialize(); IE is handled by DragDrop selectstart event handler.
         if (!Prototype.Browser.IE && !Prototype.Browser.Gecko) {
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -356,13 +356,13 @@ Drag = Class.create({
             this.wasMoved = true;
         }
 
-        this.lastCoord = xy = [ e.pointerX(), e.pointerY() ];
+        this.lastCoord = xy = [ e.clientX, e.clientY ];
 
         if (!this.options.caption) {
             if (!this.ghost) {
                 // Use the position of the original click event as the start
                 // coordinate.
-                xy = [ this.clickEvent.pointerX(), this.clickEvent.pointerY() ];
+                xy = [ this.clickEvent.clientX, this.clickEvent.clientY ];
 
                 // Create the "ghost", i.e. the moving element, a clone of the
                 // original element, if it doesn't exist yet.
@@ -554,7 +554,7 @@ Drag = Class.create({
             }
 
             if (d_update) {
-                this._updateCaption(d, div, e, e.pointerX(), e.pointerY());
+                this._updateCaption(d, div, e, e.clientX, e.clientY);
             }
         }
 
@@ -609,7 +609,7 @@ Drag = Class.create({
             (this.options.offset &&
              (this.options.offset.x > 0 ||
               this.options.offset.y > 0))) {
-            return e.element();
+            return e.target;
         }
 
         if (!DragDrop.Drops.drops.size()) {
@@ -618,8 +618,8 @@ Drag = Class.create({
 
         Position.prepare();
 
-        x = e.pointerX();
-        y = e.pointerY();
+        x = e.clientX;
+        y = e.clientY;
 
         drop = DragDrop.Drops.drops.find(function(drop) {
             return Position.within(drop.value.element, x, y);

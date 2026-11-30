@@ -69,10 +69,10 @@ var ContextSensitive = Class.create({
         this.triggers = [];
 
         if (!Prototype.Browser.Opera) {
-            document.observe('contextmenu', this._rightClickHandler.bindAsEventListener(this));
+            document.addEventListener('contextmenu', this._rightClickHandler.bind(this));
         }
-        document.observe('click', this._leftClickHandler.bindAsEventListener(this));
-        document.observe('mouseover', this._mouseoverHandler.bindAsEventListener(this));
+        document.addEventListener('click', this._leftClickHandler.bind(this));
+        document.addEventListener('mouseover', this._mouseoverHandler.bind(this));
     },
 
     /**
@@ -169,20 +169,20 @@ var ContextSensitive = Class.create({
 
         if (this.operaCheck(e)) {
             this._rightClickHandler(e, false);
-            e.stop();
+            e.preventDefault(); e.stopPropagation();
             return;
         }
 
         // Check for a right click. FF on Linux triggers an onclick event even
         // w/a right click, so disregard.
-        if (e.isRightClick()) {
+        if (e.button === 2) {
             return;
         }
 
         // Check for click in open contextmenu.
         if (this.current.size()) {
-            elt = e.element();
-            if (!elt.match('A')) {
+            elt = e.target;
+            if (!elt.matches('A')) {
                 elt = elt.up('A');
                 if (!elt) {
                     this._rightClickHandler(e, true);
@@ -192,7 +192,7 @@ var ContextSensitive = Class.create({
             elt_up = elt.up('.contextMenu');
 
             if (elt_up) {
-                e.stop();
+                e.preventDefault(); e.stopPropagation();
 
                 if (elt.hasClassName('contextSubmenu') &&
                     elt_up.identify() != this.currentmenu()) {
@@ -224,8 +224,8 @@ var ContextSensitive = Class.create({
      */
     _rightClickHandler: function(e, left)
     {
-        if (this.trigger(e.element(), left, e.pointerX(), e.pointerY())) {
-            e.stop();
+        if (this.trigger(e.target, left, e.clientX, e.clientY)) {
+            e.preventDefault(); e.stopPropagation();
         }
     },
 
@@ -373,7 +373,7 @@ var ContextSensitive = Class.create({
         }
 
         var cm = this.currentmenu(),
-            elt = e.element(),
+            elt = e.target,
             elt_up = elt.up('.contextMenu'),
             id = elt.identify(),
             id_div, offsets, sub, voffsets, x, y;

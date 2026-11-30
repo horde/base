@@ -134,7 +134,7 @@ var HordeTopbar = {
             // Store timeout reference on the element itself
             item._menuCloseTimeout = null;
 
-            item.observe('mouseenter', function() {
+            item.addEventListener('mouseenter', function() {
                 // Clear this item's pending close timeout
                 if (item._menuCloseTimeout) {
                     clearTimeout(item._menuCloseTimeout);
@@ -143,7 +143,7 @@ var HordeTopbar = {
                 item.addClassName('over');
             });
 
-            item.observe('mouseleave', function() {
+            item.addEventListener('mouseleave', function() {
                 // Set timeout to close this specific item
                 item._menuCloseTimeout = setTimeout(function() {
                     item.removeClassName('over');
@@ -154,4 +154,4 @@ var HordeTopbar = {
     }
 };
 
-document.observe('dom:loaded', HordeTopbar.onDomLoad.bind(HordeTopbar));
+document.addEventListener('DOMContentLoaded', HordeTopbar.onDomLoad.bind(HordeTopbar));
