@@ -26,7 +26,6 @@ class Horde_Prefs_Special_Category implements Horde_Core_Prefs_Ui_Special
         global $page_output, $prefs;
 
         $page_output->addScriptFile('categoryprefs.js', 'horde');
-        $page_output->addScriptFile('colorpicker.js', 'horde');
         $page_output->addInlineJsVars([
             'HordeCategoryPrefs.category_text' => _("Enter a name for the new category:"),
         ]);
