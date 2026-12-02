@@ -31,21 +31,21 @@ use Horde\OAuth\Server\Handler\TokenEndpoint;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-// Responsive UI Routes - Phase 0: Login
+// Responsive UI Routes - Login
 $mapper->buildRoute(uri: '/auth/login', name: 'ResponsiveLogin')
     ->withController(Auth\ResponsiveLoginController::class)
     ->withDefaults(['HordeAuthType' => 'NONE'])
     ->withMiddleware([EstablishHordeSession::class, AuthHordeSession::class])
     ->add();
 
-// Responsive logout - clean endpoint without tokens
+// Responsive logout
 $mapper->buildRoute(uri: '/auth/logout', name: 'ResponsiveLogout')
     ->withController(Auth\ResponsiveLogoutController::class)
     ->withDefaults(['HordeAuthType' => 'authenticate']) // Must be authenticated to logout
     ->withMiddleware(DefaultStack::get())
     ->add();
 
-// OAuth/OIDC Login — initiate login via external provider (unauthenticated)
+// OAuth/OIDC Login - initiate login via external provider (unauthenticated)
 $mapper->buildRoute(uri: '/auth/oauth/login/:providerId', name: 'OAuthLogin')
     ->withController(Auth\OAuthLoginController::class)
     ->withDefaults(['HordeAuthType' => 'NONE'])
@@ -53,7 +53,7 @@ $mapper->buildRoute(uri: '/auth/oauth/login/:providerId', name: 'OAuthLogin')
     ->withMethods(['POST'])
     ->add();
 
-// Responsive UI Routes - Phase 1: Portal
+// Responsive UI Routes - Portal
 $mapper->buildRoute(uri: '/portal/', name: 'ResponsivePortal')
     ->withController(Portal\ResponsivePortalController::class)
     ->withDefaults(['HordeAuthType' => 'authenticate'])
@@ -118,6 +118,20 @@ $mapper->buildRoute(uri: '/api/v1/admin/registry', name: 'AdminApiRegistry')
     ->withDefaults(['HordeAuthType' => 'NONE', 'action' => 'registry'])
     ->withMiddleware([JsonBodyParser::class])
     ->withMethods(['GET'])
+    ->add();
+
+/**
+ * Admin MCP endpoint
+ *
+ * Administrative resource plane over MCP (JSON-RPC 2.0).
+ * admin_secret Bearer auth is enforced in the controller
+ * If you disable this route, only the resources with a separate REST endpoint will be accessible.
+ **/
+$mapper->buildRoute(uri: '/api/v1/admin/mcp', name: 'AdminApiMcp')
+    ->withController(Admin\AdminMcpController::class)
+    ->withDefaults(['HordeAuthType' => 'NONE', 'action' => 'mcp'])
+    ->withMiddleware([JsonBodyParser::class])
+    ->withMethods(['POST'])
     ->add();
 
 // Admin API Routes - Users
@@ -543,10 +557,10 @@ $mapper->buildRoute(uri: '/.well-known/jwks.json', name: 'OidcJwks')
     ->add();
 
 // AJAX Dispatch Routes
-// Two-form: legacy URL pattern (app/action), session auth only.
+// Two-form: Legacy URL pattern (app/action), session auth only.
 // When traffic goes through the router (responsive UI), this replaces
 // the direct hit to services/ajax.php. Legacy Horde::url() direct
-// script hits still go to services/ajax.php — no behavioral change.
+// script hits still go to services/ajax.php
 $mapper->buildRoute(uri: '/services/ajax.php/:app/:action', name: 'AjaxDispatchLegacy')
     ->withController(AjaxDispatchController::class)
     ->withMiddleware([
@@ -556,7 +570,7 @@ $mapper->buildRoute(uri: '/services/ajax.php/:app/:action', name: 'AjaxDispatchL
     ->add();
 
 // Three-form: explicit interface.method addressing (new URL pattern).
-// Nothing calls this yet — purely additive. Intended for direct
+// Nothing calls this yet. Intended for direct
 // ApiRegistry dispatch with dual auth (JWT + session).
 $mapper->buildRoute(uri: '/services/ajax.php/:app/ajax/:qualifiedMethod', name: 'AjaxDispatchModern')
     ->withController(AjaxDispatchController::class)
@@ -582,7 +596,7 @@ $mapper->buildRoute(uri: '/services/download/', name: 'DownloadService')
 // Modern session demo route. Exercises the modern PSR-15 session
 // middleware stack end-to-end without HordeCore, AuthHordeSession, or
 // Horde_Registry. Auth gate is config-driven via
-// `$conf['session_whoami']['public']`. 
+// `$conf['session_whoami']['public']`.
 $mapper->buildRoute(uri: '/api/v1/session/whoami', name: 'SessionWhoami')
     ->withController(Service\SessionWhoamiController::class)
     ->withDefaults(['HordeAuthType' => 'NONE'])
@@ -617,10 +631,10 @@ $mapper->buildRoute(uri: '/api/v1/session/ping', name: 'SessionPing')
     ->withMethods(['POST'])
     ->add();
 
-// Modern CSRF token refresh endpoint. GET — recovery path for the JS
+// Modern CSRF token refresh endpoint. GET Recovery path for the JS
 // client when a state-changing request returns 419. Deliberately omits
-// ConditionalCsrfMiddleware to avoid a chicken-and-egg requirement: the
-// endpoint exists to recover from a missing/stale token. CsrfRotationMiddleware
+// ConditionalCsrfMiddleware to avoid a chicken-and-egg requirement:
+// The endpoint exists to recover from a missing/stale token. CsrfRotationMiddleware
 // emits the fresh X-Csrf-Token on the response.
 $mapper->buildRoute(uri: '/api/v1/session/csrf-token', name: 'SessionCsrfToken')
     ->withController(NoopController::class)

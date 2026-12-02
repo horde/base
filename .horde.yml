@@ -61,7 +61,7 @@ conflicts:
   horde/ansel: <= 3.9
 dependencies:
   required:
-    php: ^8.1
+    php: ^8.2
     composer:
       horde/alarm: ^3.0.0
       horde/argv: ^3.0.0
@@ -130,24 +130,8 @@ autoload:
 vendor: horde
 keywords: []
 ci-platform:
-  '8.1':
-    - php: '>=7.2'
-    - composer-plugin-api: ^2.2.0
-    - ext-ctype
-    - ext-dom
-    - ext-gettext
-    - ext-hash
-    - ext-iconv
-    - ext-intl
-    - ext-json
-    - ext-openssl
-    - ext-pcre
-    - ext-session
-    - ext-simplexml
-    - ext-spl
-    - ext-xml
   '8.2':
-    - php: '>=7.2'
+    - php: '>=8.2'
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
@@ -163,7 +147,7 @@ ci-platform:
     - ext-spl
     - ext-xml
   '8.3':
-    - php: '>=7.2'
+    - php: '>=8.2'
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
@@ -179,7 +163,7 @@ ci-platform:
     - ext-spl
     - ext-xml
   '8.4':
-    - php: '>=7.2'
+    - php: '>=8.2'
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
@@ -195,7 +179,7 @@ ci-platform:
     - ext-spl
     - ext-xml
   '8.5':
-    - php: '>=7.2'
+    - php: '>=8.2'
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
@@ -211,7 +195,7 @@ ci-platform:
     - ext-spl
     - ext-xml
   '8.6':
-    - php: '>=7.2'
+    - php: '>=8.2'
     - composer-plugin-api: ^2.2.0
     - ext-ctype
     - ext-dom
