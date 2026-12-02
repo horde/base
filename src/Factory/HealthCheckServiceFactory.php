@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace Horde\Horde\Factory;
 
+use Horde\Horde\HordeConfig;
 use Horde\Horde\Service\Health\HealthCheckService;
 use Horde_Injector;
 use Horde\Injector\Injector;
@@ -32,6 +33,6 @@ class HealthCheckServiceFactory
 {
     public function create(Horde_Injector|Injector $injector): HealthCheckService
     {
-        return new HealthCheckService($injector);
+        return new HealthCheckService($injector, $injector->get(HordeConfig::class));
     }
 }

@@ -18,6 +18,7 @@ namespace Horde\Horde\Admin;
 
 use Horde\Core\Config\ConfigLoader;
 use Horde\Horde\Admin\Traits\AdminAuthenticationTrait;
+use Horde\Horde\HordeConfig;
 use Horde\Horde\Service\Health\HealthCheckService;
 use Horde\Horde\Traits\JsonResponseTrait;
 use Horde\Injector\Injector;
@@ -49,7 +50,10 @@ class HealthCheckController implements RequestHandlerInterface
         Injector $injector
     ) {
         $this->config = $configLoader->load('horde');
-        $this->healthCheck = new HealthCheckService($injector);
+        $this->healthCheck = new HealthCheckService(
+            $injector,
+            $injector->get(HordeConfig::class)
+        );
     }
 
     /**
