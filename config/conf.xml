@@ -1933,6 +1933,10 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
      </values>
     </configenum>
    </configsection>
+   <configboolean name="problem_button" required="false" desc="Should we also
+   display a floating &quot;Report a problem&quot; button on every page? It is
+   shown only to the users allowed to see the problem reporting link
+   above.">false</configboolean>
   </configsection>
  </configtab>
 
