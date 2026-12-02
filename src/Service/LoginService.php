@@ -146,6 +146,11 @@ class LoginService
         $jsCode = array_merge($jsCode, $appLoginParams['js_code']);
         $jsFiles = array_merge($jsFiles, $appLoginParams['js_files']);
 
+        // The application login parameters may leave another application's
+        // gettext domain active (e.g. imp): restore horde's before any label
+        // below (mode and language selectors, messages) is translated.
+        textdomain('horde');
+
         // Mode selector
         $modeSelector = '';
         if (!empty($this->conf['user']['select_view'])) {
@@ -177,10 +182,6 @@ class LoginService
         }
 
         // Error/logout messages
-        // The application login parameters built above may leave another
-        // application's gettext domain active (e.g. imp): restore horde's,
-        // or the messages below are not translated.
-        textdomain('horde');
         $errorHtml = $this->renderErrorMessage($errorCode, $logoutReason, $logoutMsg, $errorMessage);
 
         // OAuth providers
