@@ -1,4 +1,14 @@
 ---
+6.3.3:
+  api: 6.3.3
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-03
+  license:
+    identifier: LGPL-2.0-only
+    uri: https://spdx.org/licenses/LGPL-2.0-only.html
+  notes: 'fix: Make HealthCheckRoute run again'
 6.3.2:
   api: 6.3.2
   state:
