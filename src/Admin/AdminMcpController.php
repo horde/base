@@ -18,6 +18,7 @@ use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Service\ApplicationService;
 use Horde\Core\Service\GroupService;
 use Horde\Core\Util\VersionReader;
+use Horde\Injector\Injector;
 use Horde\Horde\Admin\Resource\GroupResourceProvider;
 use Horde\Horde\Admin\Resource\UserResourceProvider;
 use Horde\Horde\Admin\Traits\AdminAuthenticationTrait;
@@ -64,6 +65,7 @@ class AdminMcpController implements RequestHandlerInterface
         private readonly GroupService $groupService,
         private readonly AuthService $authService,
         private readonly ApplicationService $applicationService,
+        private readonly Injector $injector,
         private readonly ResponseFactoryInterface $responseFactory,
         private readonly StreamFactoryInterface $streamFactory,
     ) {
@@ -88,7 +90,7 @@ class AdminMcpController implements RequestHandlerInterface
         $registry->register(new GroupResourceProvider($this->groupService));
         $registry->register(new UserResourceProvider($this->authService));
         // App owned types discovery.
-        (new AppResourceProviderScanner($this->applicationService))->registerInto($registry);
+        (new AppResourceProviderScanner($this->applicationService, $this->injector))->registerInto($registry);
 
         $server = new McpServer(
             new ServerInfo(
