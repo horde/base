@@ -160,6 +160,19 @@ var ContextSensitive = Class.create({
     },
 
     /**
+     * Native listeners report a text node when the click lands on a label.
+     * Prototype's Event.element() promoted that node to its parent element.
+     */
+    _eventElement: function(e)
+    {
+        var node = e.target;
+        if (node && node.nodeType == Node.TEXT_NODE) {
+            node = node.parentNode;
+        }
+        return $(node);
+    },
+
+    /**
      * Called when a left click event occurs. Will return before the
      * element is closed if we click on an element inside of it.
      */
@@ -181,9 +194,9 @@ var ContextSensitive = Class.create({
 
         // Check for click in open contextmenu.
         if (this.current.size()) {
-            elt = e.target;
-            if (!elt.matches('A')) {
-                elt = elt.up('A');
+            elt = this._eventElement(e);
+            if (!elt || !elt.match('A')) {
+                elt = elt && elt.up('A');
                 if (!elt) {
                     this._rightClickHandler(e, true);
                     return;
@@ -224,7 +237,7 @@ var ContextSensitive = Class.create({
      */
     _rightClickHandler: function(e, left)
     {
-        if (this.trigger(e.target, left, e.clientX, e.clientY)) {
+        if (this.trigger(this._eventElement(e), left, e.pageX, e.pageY)) {
             e.preventDefault(); e.stopPropagation();
         }
     },
@@ -373,10 +386,15 @@ var ContextSensitive = Class.create({
         }
 
         var cm = this.currentmenu(),
-            elt = e.target,
-            elt_up = elt.up('.contextMenu'),
-            id = elt.identify(),
-            id_div, offsets, sub, voffsets, x, y;
+            elt = this._eventElement(e),
+            elt_up, id, id_div, offsets, sub, voffsets, x, y;
+
+        if (!elt) {
+            return;
+        }
+
+        elt_up = elt.up('.contextMenu');
+        id = elt.identify();
 
         if (!elt_up) {
             return;

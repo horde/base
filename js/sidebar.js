@@ -28,6 +28,11 @@ var HordeSidebar = {
             params = ';DOMAIN=' + this.opts.cookieDomain
                 + ';PATH=' + this.opts.cookiePath + ';';
 
+        if (elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+        elt = $(elt);
+
         while (Object.isElement(elt)) {
             switch (elt.className) {
             case 'horde-collapse':

@@ -130,6 +130,16 @@
 
 var DragDrop = {
 
+    /* Native listeners report text nodes. Prototype's Event.element() did not. */
+    eventElement: function(e)
+    {
+        var node = e.target;
+        if (node && node.nodeType == Node.TEXT_NODE) {
+            node = node.parentNode;
+        }
+        return $(node);
+    },
+
     Drags: {
 
         drags: $H(),
@@ -200,8 +210,9 @@ var DragDrop = {
                 break;
 
             case 'mousedown':
-                if (this.drags.size() &&
-                    (elt = e.target.closest('.DragElt'))) {
+                elt = DragDrop.eventElement(e);
+                if (this.drags.size() && elt &&
+                    (elt = elt.closest('.DragElt'))) {
                     this.getDrag(elt).mouseDown(e);
                 }
                 break;
@@ -356,13 +367,13 @@ Drag = Class.create({
             this.wasMoved = true;
         }
 
-        this.lastCoord = xy = [ e.clientX, e.clientY ];
+        this.lastCoord = xy = [ e.pageX, e.pageY ];
 
         if (!this.options.caption) {
             if (!this.ghost) {
                 // Use the position of the original click event as the start
                 // coordinate.
-                xy = [ this.clickEvent.clientX, this.clickEvent.clientY ];
+                xy = [ this.clickEvent.pageX, this.clickEvent.pageY ];
 
                 // Create the "ghost", i.e. the moving element, a clone of the
                 // original element, if it doesn't exist yet.
@@ -554,7 +565,7 @@ Drag = Class.create({
             }
 
             if (d_update) {
-                this._updateCaption(d, div, e, e.clientX, e.clientY);
+                this._updateCaption(d, div, e, e.pageX, e.pageY);
             }
         }
 
@@ -609,7 +620,7 @@ Drag = Class.create({
             (this.options.offset &&
              (this.options.offset.x > 0 ||
               this.options.offset.y > 0))) {
-            return e.target;
+            return DragDrop.eventElement(e);
         }
 
         if (!DragDrop.Drops.drops.size()) {
@@ -618,8 +629,8 @@ Drag = Class.create({
 
         Position.prepare();
 
-        x = e.clientX;
-        y = e.clientY;
+        x = e.pageX;
+        y = e.pageY;
 
         drop = DragDrop.Drops.drops.find(function(drop) {
             return Position.within(drop.value.element, x, y);
