@@ -105,15 +105,21 @@ var Slider2 = Class.create({
         var dir,
             elt = e.target;
 
-        if (!(e.button === 0)) {
-            e.preventDefault(); e.stopPropagation();
+        if (elt && elt.nodeType == Node.TEXT_NODE) {
+            elt = elt.parentNode;
+        }
+
+        /* Prototype's WebKit isLeftClick() rejects a command-click. */
+        if (e.button !== 0 || (Prototype.Browser.WebKit && e.metaKey)) {
+            e.preventDefault();
+            e.stopPropagation();
             return;
         }
 
         switch (elt) {
         case this.handle:
             this.curroffsets = this.track.cumulativeOffset();
-            this.offsetY = e.clientY - this.handle.cumulativeOffset()[1] + this.sbup.offsetHeight;
+            this.offsetY = e.pageY - this.handle.cumulativeOffset()[1] + this.sbup.offsetHeight;
             this.active = true;
             this.track.dispatchEvent(new CustomEvent('Slider2:start', { bubbles: true }));
             e.preventDefault(); e.stopPropagation();
@@ -128,7 +134,7 @@ var Slider2 = Class.create({
             break;
 
         case this.track:
-            dir = (e.clientY < this.handle.cumulativeOffset()[1]) ? -1 : 1;
+            dir = (e.pageY < this.handle.cumulativeOffset()[1]) ? -1 : 1;
             this.setScrollPosition(this.getValue() - dir + (this.options.pagesize * dir));
             e.preventDefault(); e.stopPropagation();
             break;
@@ -139,7 +145,7 @@ var Slider2 = Class.create({
     {
         if (this.active) {
             this.dragging = true;
-            this._setScrollPosition('px', Math.min(Math.max(0, e.clientY - this.offsetY - this.curroffsets[1]), this.handletop));
+            this._setScrollPosition('px', Math.min(Math.max(0, e.pageY - this.offsetY - this.curroffsets[1]), this.handletop));
             this.track.dispatchEvent(new CustomEvent('Slider2:slide', { bubbles: true }));
             if (Prototype.Browser.WebKit) {
                 window.scrollBy(0,0);
