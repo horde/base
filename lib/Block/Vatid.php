@@ -48,7 +48,7 @@ class Horde_Block_Vatid extends Horde_Core_Block
             . '" class="horde-default" /> '
             . Horde_Themes_Image::tag('loading.gif', [
                 'alt' => _("Checking"),
-                'attr' => ['style' => 'display:none'],
+                'attr' => ['hidden' => 'hidden'],
             ])
             . '<div class="vatidResults"></div>'
             . '</form>';

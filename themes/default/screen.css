@@ -6,6 +6,12 @@
     margin: 0;
 }
 
+/* The hidden attribute has to win over any rule that sets display.
+ * Otherwise elements toggled through element.hidden stay visible. */
+[hidden] {
+    display: none !important;
+}
+
 body, input, select, textarea, .inProgress {
     font-family: Arial,"DejaVu Sans",sans-serif;
 }
