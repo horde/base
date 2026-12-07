@@ -101,6 +101,24 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    // OAuth provider buttons submit their own forms, which do not include
+    // the language selector. The reload above is skipped when the browser
+    // has autofilled the credentials, so pass the chosen language along.
+    if (langSelect) {
+        document.querySelectorAll('form[action*="/auth/oauth/login/"]').forEach(function(oauthForm) {
+            oauthForm.addEventListener('submit', function() {
+                var langInput = oauthForm.querySelector('input[name="new_lang"]');
+                if (!langInput) {
+                    langInput = document.createElement('input');
+                    langInput.type = 'hidden';
+                    langInput.name = 'new_lang';
+                    oauthForm.appendChild(langInput);
+                }
+                langInput.value = langSelect.value;
+            });
+        });
+    }
+
     // Caps lock detection for password field
     if (passField) {
         passField.addEventListener('keypress', function(e) {

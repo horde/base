@@ -17,6 +17,8 @@ declare(strict_types=1);
 namespace Horde\Horde\Auth;
 
 use Horde\Core\Service\OAuthProviderConfigRepository;
+use Horde\Core\Service\PrefsService;
+use Horde\Core\Session\SessionAccess;
 use Horde\Core\Service\Exception\OAuthProviderConfigNotFoundException;
 use Horde\Core\Uri\RouteUrlWriter;
 use Horde\Horde\Traits\RedirectResponseTrait;
@@ -32,6 +34,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Throwable;
 
 class OAuthLoginController implements RequestHandlerInterface
 {
@@ -45,6 +48,8 @@ class OAuthLoginController implements RequestHandlerInterface
         private readonly ClientInterface $httpClient,
         private readonly RequestFactoryInterface $requestFactory,
         private readonly StreamFactoryInterface $streamFactory,
+        private readonly PrefsService $prefsService,
+        private readonly SessionAccess $session,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -70,6 +75,7 @@ class OAuthLoginController implements RequestHandlerInterface
 
         $body = $request->getParsedBody() ?? [];
         $redirectUrl = is_string($body['url'] ?? null) ? $body['url'] : '';
+        $this->applyLoginLanguage(is_array($body) ? ($body['new_lang'] ?? null) : null);
 
         $verifier = PkceGenerator::generateVerifier();
         $challenge = PkceGenerator::computeChallenge($verifier);
@@ -107,5 +113,32 @@ class OAuthLoginController implements RequestHandlerInterface
         );
 
         return $this->redirect($authUrl);
+    }
+
+    /**
+     * Keeps the language chosen on the login screen across the provider
+     * round trip.
+     *
+     * The login screen only reloads with ?new_lang=... when the credential
+     * fields are empty, so with browser autofill the choice is never stored
+     * in the session and the callback falls back to the language pref.
+     * Storing it in the guest session here lets Horde_Registry::setAuth()
+     * pick it up after the callback, as for the password login.
+     */
+    private function applyLoginLanguage(mixed $language): void
+    {
+        if (!is_string($language) || $language === '') {
+            return;
+        }
+        // Lock state is deployment-wide and ignores UID.
+        $uid = $this->session->getAuthId() ?? '';
+        if ($this->prefsService->isLocked($uid, 'horde', 'language')) {
+            return;
+        }
+        try {
+            $this->registry->setLanguageEnvironment($language);
+        } catch (Throwable) {
+            // Ignore invalid/unknown language codes.
+        }
     }
 }
