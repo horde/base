@@ -24,7 +24,7 @@
    <div>
 <?php if ($this->confirm): ?>
     <input name="ok" type="submit" class="horde-default submit-button" value="<?php echo _("Perform Login Tasks") ?>" />
-    <input id="logintasks_skip" style="display:none" type="button" class="submit-button" value="<?php echo _("Skip Login Tasks") ?>" />
+    <input id="logintasks_skip" hidden type="button" class="submit-button" value="<?php echo _("Skip Login Tasks") ?>" />
 <?php endif; ?>
 <?php if ($this->agree): ?>
     <input name="ok" type="submit" name="agree" class="horde-default submit-button" value="<?php echo _("Yes, I Agree") ?>" />
