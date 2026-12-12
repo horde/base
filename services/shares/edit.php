@@ -12,6 +12,7 @@
  * @package  Horde
  */
 
+use Horde\Core\Service\GroupFeatures;
 use Horde\Horde\HordeConfig;
 use Horde\Util\Variables;
 use Psr\Log\LoggerInterface;
@@ -278,7 +279,7 @@ try {
     $groupList = [];
 }
 
-$groupsDisabled = Horde\Core\Service\GroupFeatures::disabled($groups);
+$groupsDisabled = GroupFeatures::disabled($groups);
 
 $page_output->topbar = $page_output->sidebar = false;
 

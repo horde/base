@@ -17,7 +17,7 @@ $problemLink = null;
 if ($this->pageOutput->topbar
     && !$this->minimalView
     && !$this->smartmobileView
-    && $GLOBALS['injector']->get(Horde\Horde\HordeConfig::class)->get('menu.problem_button')
+    && $GLOBALS['injector']->get(\Horde\Horde\HordeConfig::class)->get('menu.problem_button')
     && basename($_SERVER['SCRIPT_NAME'] ?? '') !== 'problem.php'
     && $GLOBALS['registry']->showService('problem')) {
     $problemLink = $GLOBALS['registry']->getServiceLink('problem', $GLOBALS['registry']->getApp());
@@ -25,7 +25,7 @@ if ($this->pageOutput->topbar
 ?>
 <?php if ($problemLink): ?>
 <?php /* dgettext(): an application's text domain may be active here. */ ?>
-<a class="horde-default horde-problem-button" href="<?php echo htmlspecialchars((string) $problemLink->setRaw(true)) ?>"><?php echo htmlspecialchars(dgettext('horde', "Report a problem")) ?></a>
+<a class="horde-default horde-problem-button" href="<?php echo htmlspecialchars((string)$problemLink->setRaw(true)) ?>"><?php echo htmlspecialchars(dgettext('horde', "Report a problem")) ?></a>
 <?php endif ?>
 <?php if (!$this->minimalView): ?>
 <?php if ($this->outputJs): ?>
