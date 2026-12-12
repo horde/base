@@ -12,6 +12,7 @@
  * @package  Horde
  */
 
+use Horde\Core\Service\GroupFeatures;
 use Horde\Horde\HordeConfig;
 use Horde\Util\Variables;
 use Psr\Log\LoggerInterface;
@@ -208,7 +209,7 @@ switch ($vars->get('actionID', 'edit')) {
             }
         }
 
-        foreach ($vars->g_names as $key => $group) {
+        foreach ((array)$vars->g_names as $key => $group) {
             if (empty($group)) {
                 continue;
             }
@@ -277,6 +278,8 @@ try {
     $logger->notice($e->getMessage(), ['exception' => $e]);
     $groupList = [];
 }
+
+$groupsDisabled = GroupFeatures::disabled($groups);
 
 $page_output->topbar = $page_output->sidebar = false;
 

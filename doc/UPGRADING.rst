@@ -42,6 +42,24 @@ application, you **always** need to update configurations and database
 schemes. Log in as an administrator, go to Administration => Configuration and
 update anything that's highlighted as outdated.
 
+Upgrading Horde from 6.0 to 6.1
+===============================
+
+Configuration Options (conf.php)
+--------------------------------
+
+The group backend has a new ``None`` driver ("No Groups") that disables group
+features: the group administration entry, the group permission node and the
+group rows of the share permission editor are hidden.
+
+The ``Mock`` driver no longer stands for "No Groups". It is now labelled "In
+Memory (testing)" and is a read-write backend that forgets everything between
+requests. If you selected "No Groups" in Horde 6.0, ``$conf['group']['driver']``
+is still ``'Mock'`` and group features stay visible. Switch the driver to
+``None`` under Administration => Configuration => Horde => Groups, or set::
+
+   $conf['group']['driver'] = 'None';
+
 Upgrading Horde From 5.x To 6.x
 ===================================
 

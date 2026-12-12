@@ -12,8 +12,12 @@
  * @package   Horde
  */
 
+use Horde\Core\Service\GroupFeatures;
+use Horde\Core\Service\GroupService;
 use Horde\Horde\HordeConfig;
 use Horde\Util\HordeString;
+use Psr\Container\NotFoundExceptionInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Horde external API interface.
@@ -123,6 +127,20 @@ class Horde_Api extends Horde_Registry_Api
                 'name' => _("ActiveSync Devices"),
                 'icon' => 'mobile',
             ];
+        }
+
+        // Hide group administration when the group backend is "No Groups".
+        // Only the lookup is guarded: a legacy-only driver without a modern
+        // GroupService is an expected condition and keeps the entry.
+        $groupService = null;
+        try {
+            $groupService = $GLOBALS['injector']->get(GroupService::class);
+        } catch (NotFoundExceptionInterface $e) {
+            $GLOBALS['injector']->get(LoggerInterface::class)
+                ->debug($e->getMessage(), ['exception' => $e]);
+        }
+        if ($groupService !== null && GroupFeatures::disabled($groupService)) {
+            unset($admin['groups']);
         }
 
         return $admin;
