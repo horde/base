@@ -2702,6 +2702,9 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
    page? When enabled, each configured and enabled provider with a Client ID appears
    as a button below the username/password form.">false</configboolean>
 
+   <configboolean name="show_connected_accounts" desc="Show the Connected Accounts
+   link in the user settings menu? Disable this to hide the Connected Accounts feature">true</configboolean>
+
    <configswitch name="flow_store_driver" desc="Where to store in-progress OAuth
    flows (state + PKCE verifier)?">File
     <case name="File" desc="Filesystem (one file per flow, single-server)">
