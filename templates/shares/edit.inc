@@ -261,6 +261,7 @@ foreach ($userList as $user => $name) {
 </tr>
 <?php endif; ?>
 
+<?php if (!$groupsDisabled): ?>
 <!-- Spacer -->
 <tr><td>&nbsp;</td></tr>
 
@@ -329,6 +330,7 @@ foreach ($groupperms as $group => $gperm):
     <label for="g_delete_new" class="hidden"><?php echo _("Delete") ?></label>
   </td>
 </tr>
+<?php endif; ?>
 
 </table>
 

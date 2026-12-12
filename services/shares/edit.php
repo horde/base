@@ -208,7 +208,7 @@ switch ($vars->get('actionID', 'edit')) {
             }
         }
 
-        foreach ($vars->g_names as $key => $group) {
+        foreach ((array)$vars->g_names as $key => $group) {
             if (empty($group)) {
                 continue;
             }
@@ -277,6 +277,8 @@ try {
     $logger->notice($e->getMessage(), ['exception' => $e]);
     $groupList = [];
 }
+
+$groupsDisabled = Horde\Core\Service\GroupFeatures::disabled($groups);
 
 $page_output->topbar = $page_output->sidebar = false;
 

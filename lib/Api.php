@@ -12,6 +12,8 @@
  * @package   Horde
  */
 
+use Horde\Core\Service\GroupFeatures;
+use Horde\Core\Service\GroupService;
 use Horde\Horde\HordeConfig;
 use Horde\Util\HordeString;
 
@@ -123,6 +125,15 @@ class Horde_Api extends Horde_Registry_Api
                 'name' => _("ActiveSync Devices"),
                 'icon' => 'mobile',
             ];
+        }
+
+        // Hide group administration when the group backend is "No Groups".
+        try {
+            if (GroupFeatures::disabled($GLOBALS['injector']->get(GroupService::class))) {
+                unset($admin['groups']);
+            }
+        } catch (Throwable $e) {
+            // Keep the entry if the backend cannot be resolved.
         }
 
         return $admin;
