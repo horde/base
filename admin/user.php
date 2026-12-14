@@ -280,18 +280,13 @@ if ($auth->hasCapability('list')) {
     $search_pattern = $vars->get('search_pattern', '');
 
     try {
-        $users = $auth->listNames();
+        $users = $auth->listUsers(true);
 
         if (strlen($search_pattern)) {
             /* Returns only users that match the specified pattern. */
             $search_pattern = '/' . preg_quote($search_pattern, '/') . '/i';
-            $users = array_merge(
-                preg_grep($search_pattern, $users),
-                array_intersect_key(
-                    $users,
-                    array_flip(preg_grep($search_pattern, array_keys($users)))
-                )
-            );
+            /** @var list<non-empty-string> $users */
+            $users = array_values(preg_grep($search_pattern, $users));
         }
 
         $viewurl = $uriBuilder->withAppWebroot('horde')->withPart('admin/user.php')
@@ -309,6 +304,8 @@ if ($auth->hasCapability('list')) {
 
         $start = ($page * $perpage) + 1;
         $end = min($numitem, $start + $perpage - 1);
+
+        $user_names = $auth->listNames(array_slice($users, $min, $perpage));
 
         require HORDE_TEMPLATES . '/admin/user/list.inc';
     } catch (Exception $e) {

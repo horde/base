@@ -13,6 +13,7 @@
  */
 
 use Horde\Core\Uri\UriBuilderInterface;
+use Horde\Horde\HordeConfig;
 use Horde\Util\Variables;
 use Psr\Log\LoggerInterface;
 
@@ -23,6 +24,7 @@ Horde_Registry::appInit('horde', [
 
 $logger = $injector->getInstance(LoggerInterface::class);
 $uriBuilder = $injector->getInstance(UriBuilderInterface::class);
+$config = $injector->get(HordeConfig::class);
 $auth = $injector->getInstance('Horde_Core_Factory_Auth')->create();
 $groups = $injector->getInstance('Horde_Group');
 $vars = $injector->getInstance(Variables::class);
@@ -151,6 +153,7 @@ switch ($form) {
             $notification->push($e, 'horde.error');
             $users = [];
         }
+        /** @var list<non-empty-string> $users */
         $users = array_values(array_filter($users, 'strlen'));
 
         /*
@@ -164,14 +167,16 @@ switch ($form) {
         */
         $inherited_users = [];
 
-        if ($auth->hasCapability('list')) {
-            try {
-                $user_list = $auth->listNames();
-            } catch (Horde_Auth_Exception $e) {
-                $notification->push($e, 'horde.error');
-                $user_list = [];
-            }
-        } else {
+        $list_users = $auth->hasCapability('list')
+            && in_array(
+                $config->get('auth.list_users') ?? 'list',
+                ['list', 'both'],
+                true
+            );
+        try {
+            $user_list = $auth->listNames($list_users ? null : $users);
+        } catch (Horde_Auth_Exception $e) {
+            $notification->push($e, 'horde.error');
             $user_list = [];
         }
         break;

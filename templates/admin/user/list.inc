@@ -18,13 +18,14 @@
 <table class="horde-table">
 <?php
 $remove = $auth->hasCapability('remove');
-$total = 0;
+$total = $numitem;
 $admin_url = Horde::url('admin/user.php');
 
-foreach ($users as $user => $name):
-    if ($total++ < $min || $total > $max) {
+foreach ($users as $i => $user):
+    if ($i < $min || $i >= $max) {
         continue;
     }
+    $name = $user_names[$user] ?? $user;
     $user_url = $admin_url->copy()->add('user_name', $user);
 ?>
  <tr>
