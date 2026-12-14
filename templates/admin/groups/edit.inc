@@ -28,7 +28,7 @@
 <?php foreach ($users as $user): ?>
  <tr>
   <td><label for="remove_<?php echo htmlspecialchars($user) ?>">
-   <?php echo htmlspecialchars($user_list[$user]) ?>
+   <?php echo htmlspecialchars($user_list[$user] ?? $user) ?>
   </label></td>
   <?php if (!$groups->readOnly()): ?>
   <td><input type="checkbox" id="remove_<?php echo htmlspecialchars($user) ?>" name="remove[<?php echo htmlspecialchars($user) ?>]" /></td>
@@ -55,7 +55,7 @@
  <?php echo Horde_Themes_Image::tag('user.png') . ' ' . _("Add Members") ?>
 </h1>
 <p class="horde-content">
-<?php if ($auth->hasCapability('list')): ?>
+<?php if ($list_users): ?>
  <label for="new_user" class="hidden"><?php echo _("Users") ?></label>
  <select id="new_user" name="new_user[]" multiple="multiple">
 <?php foreach ($user_list as $user => $name): ?>
