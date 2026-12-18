@@ -20,6 +20,7 @@ use Horde_Db_Adapter;
 use Horde_Cache;
 use Horde_Log_Logger;
 use Horde\Core\Session\HordeSession;
+use Horde\Db\Adapter as H6DbAdapter;
 use Horde\Horde\HordeConfig;
 use Horde\Injector\Injector;
 use Horde\SessionHandler\SessionHandler;
@@ -31,8 +32,12 @@ use Throwable;
 /**
  * Health check service for Horde subsystems
  *
- * Provides diagnostic checks for database, cache, session, logger, and JWT.
- * Extracted from legacy test.php functionality.
+ * Provides diagnostic checks for several sub systems
+ *  - SQL database
+ *  - cache
+ *  - session
+ *  - logger
+ *  - JWT authentication
  *
  * @category Horde
  * @package  Horde
@@ -81,48 +86,70 @@ class HealthCheckService
             $phpExtension = $extensionMap[$dbType] ?? $dbType;
             $extensionLoaded = extension_loaded($phpExtension);
 
-            try {
-                $db = $this->injector->getInstance(Horde_Db_Adapter::class);
-                if (!$db) {
-                    return [
+            $adapterBindings = [
+                'legacy' => Horde_Db_Adapter::class,
+                'modern' => H6DbAdapter::class,
+            ];
+            $adapterResults = [];
+
+            foreach ($adapterBindings as $name => $binding) {
+                try {
+                    $db = $this->injector->get($binding);
+                    if (!$db) {
+                        throw new Exception('Database adapter not initialized');
+                    }
+
+                    $db->selectValue('SELECT 1');
+                    $adapterResults[$name] = [
+                        'status' => 'ok',
+                        'driver' => get_class($db),
+                    ];
+                } catch (Throwable $e) {
+                    $adapterResults[$name] = [
                         'status' => 'error',
-                        'message' => 'Database adapter not initialized',
-                        'details' => [
-                            'configured' => true,
-                            'type' => $dbType,
-                            'extension' => $phpExtension,
-                            'extension_loaded' => $extensionLoaded,
-                        ],
+                        'driver' => isset($db) && is_object($db)
+                            ? get_class($db)
+                            : null,
+                        'error' => $e->getMessage(),
                     ];
                 }
+                unset($db);
+            }
 
-                // Try simple query
-                $db->selectValue('SELECT 1');
+            $failedAdapters = array_filter(
+                $adapterResults,
+                static fn (array $result): bool => $result['status'] !== 'ok'
+            );
+            $details = [
+                'configured' => true,
+                'type' => $dbType,
+                'extension' => $phpExtension,
+                'extension_loaded' => $extensionLoaded,
+                'adapters' => $adapterResults,
+                'driver' => $adapterResults['legacy']['driver'] ?? null,
+                'modern_driver' => $adapterResults['modern']['driver'] ?? null,
+            ];
 
-                return [
-                    'status' => 'ok',
-                    'message' => 'Database connection successful',
-                    'details' => [
-                        'configured' => true,
-                        'type' => $dbType,
-                        'driver' => get_class($db),
-                        'extension' => $phpExtension,
-                        'extension_loaded' => $extensionLoaded,
-                    ],
-                ];
-            } catch (Exception $e) {
+            if ($failedAdapters) {
+                $errors = [];
+                foreach ($failedAdapters as $name => $result) {
+                    $errors[] = $name . ': ' . ($result['error'] ?? 'unknown error');
+                }
+                $message = 'Database connection failed: ' . implode('; ', $errors);
+                $details['error'] = $message;
+
                 return [
                     'status' => 'error',
-                    'message' => 'Database connection failed: ' . $e->getMessage(),
-                    'details' => [
-                        'configured' => true,
-                        'type' => $dbType,
-                        'extension' => $phpExtension,
-                        'extension_loaded' => $extensionLoaded,
-                        'error' => $e->getMessage(),
-                    ],
+                    'message' => $message,
+                    'details' => $details,
                 ];
             }
+
+            return [
+                'status' => 'ok',
+                'message' => 'Database connection successful',
+                'details' => $details,
+            ];
         } catch (Exception $e) {
             return [
                 'status' => 'error',
@@ -142,7 +169,7 @@ class HealthCheckService
     public function checkCache(): array
     {
         try {
-            $cache = $this->injector->getInstance(Horde_Cache::class);
+            $cache = $this->injector->get(Horde_Cache::class);
             if (!$cache) {
                 return [
                     'status' => 'error',
@@ -170,7 +197,7 @@ class HealthCheckService
 
             return [
                 'status' => 'warning',
-                'message' => 'Cache set/get test failed - cache may not be persisting values',
+                'message' => 'Cache set/get test failed! Cache may not be persisting values.',
                 'details' => [
                     'driver' => get_class($cache),
                 ],
@@ -296,7 +323,7 @@ class HealthCheckService
             }
 
             try {
-                $logger = $this->injector->getInstance(Horde_Log_Logger::class);
+                $logger = $this->injector->get(Horde_Log_Logger::class);
                 if (!$logger) {
                     return [
                         'status' => 'error',
@@ -472,11 +499,11 @@ class HealthCheckService
                 // so catching Exception alone leaks it as a 500 rather
                 // than reaching the fallback.
                 try {
-                    $authService = $this->injector->getInstance(\Horde\Core\Auth\AuthService::class);
+                    $authService = $this->injector->get(\Horde\Core\Auth\AuthService::class);
                     $auth = $authService->getBackend();
                 } catch (Throwable $e) {
                     // Fall back to legacy 'Horde_Auth' string binding
-                    $auth = $this->injector->getInstance('Horde_Auth');
+                    $auth = $this->injector->get('Horde_Auth');
                 }
 
                 if (!$auth) {
