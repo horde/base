@@ -20,7 +20,8 @@ require_once __DIR__ . '/../../lib/Application.php';
 Horde_Registry::appInit('horde');
 
 $blocks = $injector->getInstance('Horde_Core_Factory_BlockCollection')->create();
-$layout = $blocks->getLayoutManager();
+$editUrl = Horde::url('services/portal/edit.php');
+$layout = $blocks->getLayoutManager($session, (string) $editUrl);
 
 $action = (string) Util::getFormData('action');
 $row = (int) Util::getFormData('row');

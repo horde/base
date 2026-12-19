@@ -61,7 +61,7 @@
   </tr>
   <tr>
     <td valign="middle" class="leftAlign" width="100%">
-      <form action="<?php echo Horde::selfUrl() ?>#block" method="post" name="blockform">
+      <form action="<?php echo $editUrl ?>#block" method="post" name="blockform">
         <?php Horde_Util::pformInput() ?>
         <input type="hidden" name="token" value="<?php echo $token ?>" />
         <input type="hidden" name="row" value="<?php echo $row ?>" />
