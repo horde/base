@@ -80,4 +80,35 @@ final class HealthCheckServiceTest extends TestCase
         self::assertSame('error', $result['details']['adapters']['legacy']['status']);
         self::assertSame('ok', $result['details']['adapters']['modern']['status']);
     }
+
+    public function testCacheReportsUnconfiguredDriver(): void
+    {
+        $injector = $this->createMock(Injector::class);
+        $injector->expects(self::never())->method('get');
+
+        $service = new HealthCheckService(
+            $injector,
+            new HordeConfig(['cache' => ['driver' => 'none']])
+        );
+
+        $result = $service->checkCache();
+
+        self::assertSame('not_configured', $result['status']);
+        self::assertSame('Cache is not configured', $result['message']);
+        self::assertFalse($result['details']['configured']);
+    }
+
+    public function testJwtReportsDisabledAsUnconfigured(): void
+    {
+        $service = new HealthCheckService(
+            $this->createMock(Injector::class),
+            new HordeConfig(['auth' => ['jwt' => ['enabled' => false]]])
+        );
+
+        $result = $service->checkJwt();
+
+        self::assertSame('not_configured', $result['status']);
+        self::assertSame('JWT authentication is not configured', $result['message']);
+        self::assertFalse($result['details']['configured']);
+    }
 }
