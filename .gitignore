@@ -36,6 +36,7 @@ run-tests.log
 /static/gc_*
 /locale/compendium.po
 # Ignore locally defined config
+/config/*.lock
 /config/*.d/*.php
 /config/*.old
 /config/conf.bak.php
