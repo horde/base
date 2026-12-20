@@ -13,8 +13,14 @@ namespace Horde\Horde\Admin;
 
 use Horde\Core\Admin\Resource\AdminResourceRegistry;
 use Horde\Core\Admin\Resource\AppResourceProviderScanner;
+use Horde\Core\Admin\CompositeApiProvider;
+use Horde\Core\Admin\ConfigAdminProvider;
+use Horde\Core\Config\ConfigFileEditor;
+use Horde\Core\Config\Driver\DriverRepository;
+use Horde\Horde\Config\HordeConfigSchema;
 use Horde\Core\Auth\AuthService;
 use Horde\Core\Config\ConfigLoader;
+use Horde\Core\Config\LegacyConfigActivator;
 use Horde\Core\Service\ApplicationService;
 use Horde\Core\Service\GroupService;
 use Horde\Core\Util\VersionReader;
@@ -92,14 +98,24 @@ class AdminMcpController implements RequestHandlerInterface
         // App owned types discovery.
         (new AppResourceProviderScanner($this->applicationService, $this->injector))->registerInto($registry);
 
+        $provider = new CompositeApiProvider([
+            $registry,
+            new ConfigAdminProvider(
+                $this->injector->get(ConfigFileEditor::class),
+                $this->injector->get(DriverRepository::class),
+                new HordeConfigSchema($this->injector->get(DriverRepository::class)),
+                new LegacyConfigActivator($this->injector->get(\Horde_Registry::class)),
+            ),
+        ]);
+
         $server = new McpServer(
             new ServerInfo(
                 'horde-admin-mcp',
                 $this->resolveVersion(),
                 'Horde administrative resource plane',
             ),
-            $registry,
-            $registry,
+            $provider,
+            $provider,
             $this->responseFactory,
             $this->streamFactory,
             null,
