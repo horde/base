@@ -21,6 +21,7 @@ use Horde\Horde\Config\HordeConfigSchema;
 use Horde\Core\Auth\AuthService;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\LegacyConfigActivator;
+use Horde\Core\Config\SchemaConfigActivator;
 use Horde\Core\Service\ApplicationService;
 use Horde\Core\Service\GroupService;
 use Horde\Core\Util\VersionReader;
@@ -105,6 +106,10 @@ class AdminMcpController implements RequestHandlerInterface
                 $this->injector->get(DriverRepository::class),
                 new HordeConfigSchema($this->injector->get(DriverRepository::class)),
                 new LegacyConfigActivator($this->injector->get(\Horde_Registry::class)),
+                new SchemaConfigActivator(
+                    $this->injector->get(\Horde_Registry::class),
+                    $this->injector,
+                ),
             ),
         ]);
 

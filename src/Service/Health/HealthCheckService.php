@@ -169,6 +169,18 @@ class HealthCheckService
     public function checkCache(): array
     {
         try {
+            $driver = strtolower((string) ($this->config->get('cache.driver') ?? ''));
+            if ($driver === '' || $driver === 'none' || $driver === 'null') {
+                return [
+                    'status' => 'not_configured',
+                    'message' => 'Cache is not configured',
+                    'details' => [
+                        'configured' => false,
+                        'driver' => $driver ?: 'none',
+                    ],
+                ];
+            }
+
             $cache = $this->injector->get(Horde_Cache::class);
             if (!$cache) {
                 return [
@@ -390,9 +402,10 @@ class HealthCheckService
 
             if (!$jwtEnabled) {
                 return [
-                    'status' => 'warning',
-                    'message' => 'JWT authentication not enabled',
+                    'status' => 'not_configured',
+                    'message' => 'JWT authentication is not configured',
                     'details' => [
+                        'configured' => false,
                         'enabled' => false,
                     ],
                 ];
