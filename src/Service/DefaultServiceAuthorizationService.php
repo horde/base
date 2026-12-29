@@ -6,6 +6,7 @@ namespace Horde\Horde\Service;
 
 use Horde\Core\Service\OAuthProviderConfigRepository;
 use Horde\Core\Service\ServiceAuthorization;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\Core\Service\ServiceAuthorizationRepository;
 use Horde\Core\Service\ServiceAuthorizationService;
 use Horde\Core\Service\ServiceNotAuthorizedException;
@@ -40,14 +41,17 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         private readonly RequestFactoryInterface $requestFactory,
         private readonly StreamFactoryInterface $streamFactory,
         private readonly RouteUrlWriter $urlWriter,
+        private readonly EffectiveServiceUserResolver $userResolver,
     ) {}
 
     public function get(
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ServiceAuthorization {
-        $auth = $this->authRepo->find($userId, $providerId, $purpose);
+        $userId = $this->userResolver->resolve($userId);
+        $auth = $this->authRepo->find($userId, $providerId, $purpose, $accountKey);
 
         if ($auth === null) {
             throw new ServiceNotAuthorizedException(
@@ -79,14 +83,16 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         ServicePurpose $purpose,
         string $returnUrl,
         ?string $requestingApp = null,
+        ?ServiceAccountKey $accountKey = null,
     ): ?UriInterface {
+        $userId = $this->userResolver->resolve($userId);
         $requiredScopes = $this->getRequiredScopes($providerId, $purpose);
 
         $scopesToRequest = $requiredScopes;
 
         // Additive strategy: try to reuse existing shared grant
         if ($purpose->grantStrategy() === GrantStrategy::Additive) {
-            $existingGrant = $this->grantRepo->findShared($userId, $providerId);
+            $existingGrant = $this->grantRepo->findShared($userId, $providerId, $accountKey);
 
             if ($existingGrant !== null && $existingGrant->covers($requiredScopes)) {
                 // Grant already covers required scopes, create auth directly
@@ -96,6 +102,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
                     purpose: $purpose,
                     grant: $existingGrant,
                     requiredScopes: $requiredScopes,
+                    accountKey: $accountKey,
                 );
                 $this->authRepo->save($auth);
                 return null;
@@ -116,7 +123,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         $state = bin2hex(random_bytes(32));
 
         // Encode purpose + strategy into flowType
-        $flowType = $purpose->identifier() . ':' . $purpose->grantStrategy()->value;
+        $flowType = $this->encodeFlowType($purpose, $accountKey);
 
         $this->flowStore->save($state, new OAuthFlowData(
             state: $state,
@@ -155,12 +162,16 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
     /** Internal method called by controller with userId from authenticated session. */
     public function handleCallbackWithUser(string $userId, string $code, OAuthFlowData $flowData): ServiceAuthorization
     {
+        $userId = $this->userResolver->resolve($userId);
         // Parse purpose from flowType
-        $parts = explode(':', $flowData->flowType, 2);
+        $parts = explode(':', $flowData->flowType, 3);
         if (count($parts) !== 2) {
             throw new RuntimeException('Invalid flowType format: ' . $flowData->flowType);
         }
         $purpose = ServicePurpose::of($parts[0], GrantStrategy::from($parts[1]));
+        $accountKey = isset($parts[2])
+            ? $this->decodeAccountKey($parts[2])
+            : null;
 
         $providerConfig = $this->providerConfigRepo->get($flowData->providerId);
         $redirectUri = $this->urlWriter->absoluteUrlFor('SettingsOAuthCallback');
@@ -172,7 +183,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         $grantedScopes = ScopeSet::fromSpaceSeparated($tokenSet->scope ?? '');
 
         if ($purpose->grantStrategy() === GrantStrategy::Additive) {
-            $existingGrant = $this->grantRepo->findShared($userId, $flowData->providerId);
+            $existingGrant = $this->grantRepo->findShared($userId, $flowData->providerId, $accountKey);
 
             if ($existingGrant !== null) {
                 // Update existing shared grant
@@ -191,6 +202,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
                     grantedScopes: $grantedScopes,
                     isShared: true,
                     repository: $this->grantRepo,
+                    accountKey: $accountKey,
                 );
                 $this->grantRepo->save($grant);
             }
@@ -204,6 +216,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
                 grantedScopes: $grantedScopes,
                 isShared: false,
                 repository: $this->grantRepo,
+                accountKey: $accountKey,
             );
             $this->grantRepo->save($grant);
         }
@@ -216,6 +229,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
             purpose: $purpose,
             grant: $grant,
             requiredScopes: $requiredScopes,
+            accountKey: $accountKey,
         );
         $this->authRepo->save($auth);
 
@@ -226,8 +240,10 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): void {
-        $auth = $this->authRepo->find($userId, $providerId, $purpose);
+        $userId = $this->userResolver->resolve($userId);
+        $auth = $this->authRepo->find($userId, $providerId, $purpose, $accountKey);
         if ($auth === null) {
             return; // Idempotent
         }
@@ -240,8 +256,10 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
         string $userId,
         string $providerId,
         bool $revokeAtProvider = false,
+        ?ServiceAccountKey $accountKey = null,
     ): void {
-        $grants = $this->grantRepo->findAll($userId, $providerId);
+        $userId = $this->userResolver->resolve($userId);
+        $grants = $this->grantRepo->findAll($userId, $providerId, $accountKey);
 
         if ($revokeAtProvider && count($grants) > 0) {
             $providerConfig = $this->providerConfigRepo->get($providerId);
@@ -261,7 +279,7 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
             }
         }
 
-        $this->authRepo->deleteAll($userId, $providerId);
+        $this->authRepo->deleteAll($userId, $providerId, $accountKey);
 
         foreach ($grants as $grant) {
             $this->grantRepo->delete($grant);
@@ -293,6 +311,48 @@ class DefaultServiceAuthorizationService implements ServiceAuthorizationService
     {
         $missing = array_diff($required->toArray(), $granted->toArray());
         return new ScopeSet(...$missing);
+    }
+
+    private function encodeFlowType(
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey,
+    ): string {
+        $flowType = $purpose->identifier() . ':' . $purpose->grantStrategy()->value;
+        if ($accountKey === null) {
+            return $flowType;
+        }
+
+        $payload = json_encode([
+            'target_key' => $accountKey->targetKey(),
+            'account_id' => $accountKey->accountId(),
+        ], JSON_THROW_ON_ERROR);
+
+        return $flowType . ':' . rtrim(strtr(base64_encode($payload), '+/', '-_'), '=');
+    }
+
+    private function decodeAccountKey(string $encoded): ?ServiceAccountKey
+    {
+        $padding = strlen($encoded) % 4;
+        if ($padding !== 0) {
+            $encoded .= str_repeat('=', 4 - $padding);
+        }
+
+        $payload = json_decode(
+            base64_decode(strtr($encoded, '-_', '+/'), true) ?: '',
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+
+        if (!is_array($payload)
+            || !isset($payload['target_key'], $payload['account_id'])
+            || !is_string($payload['target_key'])
+            || !is_string($payload['account_id'])
+        ) {
+            throw new RuntimeException('Invalid service account flow data');
+        }
+
+        return new ServiceAccountKey($payload['target_key'], $payload['account_id']);
     }
 
     private function buildOAuth2Client(array $providerConfig, string $redirectUri = ''): OAuth2Client

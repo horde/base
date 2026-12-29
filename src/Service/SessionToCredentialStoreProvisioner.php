@@ -28,6 +28,7 @@ class SessionToCredentialStoreProvisioner implements CredentialProvisioningStrat
     public function __construct(
         private readonly AuthCredentialStore $authCredentials,
         private readonly CredentialStore $store,
+        private readonly EffectiveServiceUserResolver $userResolver,
     ) {}
 
     public function provision(
@@ -36,6 +37,7 @@ class SessionToCredentialStoreProvisioner implements CredentialProvisioningStrat
         ServicePurpose $purpose
     ): ProvisioningResult {
         // Already persisted in the long-term store: nothing to do.
+        $userId = $this->userResolver->resolve($userId);
         $existing = $this->store->find($userId, $providerId, $purpose);
         if ($existing !== null) {
             return new ProvisioningResult(ProvisioningAction::UseSession);

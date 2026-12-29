@@ -6,6 +6,7 @@ namespace Horde\Horde\Service;
 
 use Horde\Core\Service\Exception\OAuthTokenRefreshException;
 use Horde\Core\Service\TokenGrant;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\OAuth\Client\ScopeSet;
 use Horde\OAuth\Client\TokenSet;
 
@@ -20,6 +21,7 @@ class MutableTokenGrant implements TokenGrant
         private ScopeSet $grantedScopes,
         private readonly bool $isShared = false,
         private readonly ?TokenGrantRepository $repository = null,
+        private readonly ?ServiceAccountKey $accountKey = null,
     ) {}
 
     public function grantId(): string
@@ -35,6 +37,11 @@ class MutableTokenGrant implements TokenGrant
     public function providerId(): string
     {
         return $this->providerId;
+    }
+
+    public function serviceAccountKey(): ?ServiceAccountKey
+    {
+        return $this->accountKey;
     }
 
     public function grantedScopes(): ScopeSet

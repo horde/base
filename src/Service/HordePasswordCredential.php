@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Horde\Service;
 
 use Horde\Core\Service\PasswordCredential;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\Core\Service\ServicePurpose;
 use RuntimeException;
 
@@ -19,6 +20,7 @@ class HordePasswordCredential implements PasswordCredential
         private readonly array|string $data,
         private readonly int $createdAt,
         private readonly int $updatedAt,
+        private readonly ?ServiceAccountKey $accountKey = null,
     ) {}
 
     public function credentialId(): string
@@ -39,6 +41,11 @@ class HordePasswordCredential implements PasswordCredential
     public function purpose(): ServicePurpose
     {
         return $this->purpose;
+    }
+
+    public function serviceAccountKey(): ?ServiceAccountKey
+    {
+        return $this->accountKey;
     }
 
     public function asStructured(): array

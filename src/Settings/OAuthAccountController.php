@@ -25,7 +25,14 @@ use Horde\Core\Service\OAuthProviderConfigRepository;
 use Horde\Core\Service\Exception\OAuthProviderConfigNotFoundException;
 use Horde\Core\Service\IdentityService;
 use Horde\Core\Service\OAuthTokenService;
+use Horde\Core\Service\CredentialStore;
+use Horde\Core\Service\AcquisitionAction;
+use Horde\Core\Service\ServiceAccountKey;
+use Horde\Core\Service\PasswordServiceAuthorizationService;
+use Horde\Core\Service\ServiceCredentialManager;
 use Horde\Core\Service\ServiceAuthorizationService;
+use Horde\Core\Service\ServiceAuthorizationRepository;
+use Horde\Core\Service\ServiceTypeRegistry;
 use Horde\Core\Service\ServicePurpose;
 use Horde\Core\Service\GrantStrategy;
 use Horde\Core\Sidebar\SidebarBuilder;
@@ -33,10 +40,14 @@ use Horde\Core\Sidebar\SidebarRenderer;
 use Horde\Core\Topbar\TopbarBuilder;
 use Horde\Core\Topbar\TopbarRenderer;
 use Horde\Horde\Service\AuthLink;
+use Horde\Horde\Service\EffectiveServiceUserResolver;
 use Horde\Horde\Service\IdentityLinkService;
 use Horde\Core\Uri\RouteUrlWriter;
 use Horde\Horde\Traits\HtmlResponseTrait;
 use Horde\Horde\Traits\RedirectResponseTrait;
+use Horde\Identity\Exception\IdentityNotFoundException;
+use Horde\Identity\Identity;
+use Horde\Identity\IdentityRepository;
 use Horde\Identity\IdentityRole;
 use Horde\OAuth\Client\OAuth2Client;
 use Horde\OAuth\Client\OAuthFlowData;
@@ -84,6 +95,13 @@ class OAuthAccountController implements RequestHandlerInterface
         private readonly RequestFactoryInterface $requestFactory,
         private readonly StreamFactoryInterface $streamFactory,
         private readonly ServiceAuthorizationService $serviceAuthService,
+        private readonly ServiceAuthorizationRepository $serviceAuthorizationRepository,
+        private readonly CredentialStore $credentialStore,
+        private readonly PasswordServiceAuthorizationService $passwordService,
+        private readonly EffectiveServiceUserResolver $userResolver,
+        private readonly IdentityRepository $identityRepository,
+        private readonly ServiceCredentialManager $credentialManager,
+        private readonly ServiceTypeRegistry $serviceTypeRegistry,
     ) {}
 
     public function handle(ServerRequestInterface $request): ResponseInterface
@@ -101,6 +119,7 @@ class OAuthAccountController implements RequestHandlerInterface
             'listAuthorizations' => $this->listAuthorizations($request),
             'revokeAuthorization' => $this->revokeAuthorization($request, $providerId),
             'revokeAllAuthorizations' => $this->revokeAllAuthorizations($request, $providerId),
+            'revokePasswordCredential' => $this->revokePasswordCredential($request, $providerId),
             default => $this->listProviders($request),
         };
     }
@@ -110,27 +129,63 @@ class OAuthAccountController implements RequestHandlerInterface
         $userId = $request->getAttribute('HORDE_AUTHENTICATED_USER');
         $providers = $this->providerConfig->listEnabled();
 
-        $identity = $this->identityLinkService->resolveByUsername($userId);
-        $linksByProvider = [];
-        if ($identity !== null) {
-            foreach ($this->identityLinkService->getLinksForIdentity($identity->id) as $link) {
-                $linksByProvider[$link->provider] = $link;
-            }
-        }
+        $identity = $this->resolveSessionIdentity($userId);
 
         $items = [];
         foreach ($providers as $config) {
             $pid = $config['provider_id'];
-            $link = $linksByProvider[$pid] ?? null;
+            $providerLinks = array_values(array_filter(
+                $identity !== null
+                    ? $this->identityLinkService->getLinksForIdentity($identity->id)
+                    : [],
+                static fn($link): bool => $link->provider === $pid,
+            ));
+            $links = array_map(
+                static fn($link): array => [
+                    'link_id' => $link->linkId,
+                    'external_name' => $link->externalDisplayName,
+                    'external_id' => $link->externalId,
+                    'profile_url' => $link->metadata['profile_url'] ?? null,
+                ],
+                $providerLinks,
+            );
+            $link = $links[0] ?? null;
             $items[] = [
                 'config' => $config,
                 'connected' => $this->tokenService->hasTokens($userId, $pid),
                 'bound' => $link !== null,
-                'external_name' => $link?->externalDisplayName,
-                'external_id' => $link?->externalId,
-                'profile_url' => $link?->metadata['profile_url'] ?? null,
+                'links' => $links,
             ];
         }
+
+        $authorizations = array_map(
+            static function ($authorization): array {
+                $grant = $authorization->grant();
+
+                return [
+                    'provider_id' => $authorization->providerId(),
+                    'purpose' => $authorization->purpose()->identifier(),
+                    'target_key' => $authorization->serviceAccountKey()?->targetKey(),
+                    'account_id' => $authorization->serviceAccountKey()?->accountId(),
+                    'grant_id' => $grant->grantId(),
+                    'scopes' => $grant->grantedScopes()->toArray(),
+                ];
+            },
+            $this->serviceAuthorizationRepository->findAllForUser(
+                $this->userResolver->resolve($userId),
+            ),
+        );
+        $passwordCredentials = array_map(
+            static fn($credential): array => [
+                'credential_id' => $credential->credentialId(),
+                'provider_id' => $credential->providerId(),
+                'purpose' => $credential->purpose()->identifier(),
+                'target_key' => $credential->serviceAccountKey()?->targetKey(),
+                'account_id' => $credential->serviceAccountKey()?->accountId(),
+                'updated_at' => $credential->updatedAt(),
+            ],
+            $this->credentialStore->findAll($this->userResolver->resolve($userId)),
+        );
 
         $superseded = [];
         if ($identity !== null) {
@@ -147,6 +202,28 @@ class OAuthAccountController implements RequestHandlerInterface
         $view->providers = $items;
         $view->identity = $identity;
         $view->superseded = $superseded;
+        $view->authorizations = $authorizations;
+        $view->passwordCredentials = $passwordCredentials;
+        $view->serviceTypes = array_map(
+            static fn($type): array => [
+                'id' => $type->id(),
+                'label' => $type->label(),
+                'purpose' => $type->purpose()->identifier(),
+                'targets' => array_map(
+                    static fn($target): array => [
+                        'id' => $target->id(),
+                        'label' => $target->label(),
+                        'provider_id' => $target->referenceId() ?? $target->id(),
+                        'credential_types' => array_map(
+                            static fn($credentialType): string => $credentialType->name,
+                            $target->credentialTypes(),
+                        ),
+                    ],
+                    $type->targets(),
+                ),
+            ],
+            $this->serviceTypeRegistry->all(),
+        );
         $view->baseUrl = $this->getBaseUrl();
 
         $html = $this->renderChrome(
@@ -376,7 +453,7 @@ class OAuthAccountController implements RequestHandlerInterface
 
             $this->tokenService->store($userId, $providerId, $tokenSet);
 
-            $identity = $this->identityLinkService->resolveByUsername($userId);
+            $identity = $this->resolveSessionIdentity($userId);
             if ($identity === null) {
                 $identity = $this->identityLinkService->resolveOrCreate(
                     AuthLink::PROVIDER_LOCAL,
@@ -435,15 +512,48 @@ class OAuthAccountController implements RequestHandlerInterface
             return $this->redirect($baseUrl . '/');
         }
 
-        $this->tokenService->remove($userId, $providerId);
+        $identity = $this->resolveSessionIdentity($userId);
+        $body = $request->getParsedBody();
+        $body = is_array($body) ? $body : [];
+        $linkId = isset($body['link_id']) ? (int) $body['link_id'] : null;
+        $removed = false;
 
-        $identity = $this->identityLinkService->resolveByUsername($userId);
-        if ($identity !== null) {
+        if ($identity !== null && $linkId !== null) {
             foreach ($this->identityLinkService->getLinksForIdentity($identity->id) as $link) {
-                if ($link->provider === $providerId) {
-                    $this->identityLinkService->unlinkFromIdentity($link->provider, $link->externalId);
+                if ($link->linkId === $linkId && $link->provider === $providerId) {
+                    $this->identityLinkService->unlinkLink($linkId);
+                    $removed = true;
+                    break;
                 }
             }
+        }
+
+        if (!$removed) {
+            $externalId = $body['external_id'] ?? null;
+            if ($identity !== null && is_string($externalId) && $externalId !== '') {
+                foreach ($this->identityLinkService->getLinksForIdentity($identity->id) as $link) {
+                    if ($link->provider === $providerId && $link->externalId === $externalId) {
+                        $this->identityLinkService->unlinkLink($link->linkId);
+                        $removed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!$removed) {
+            $this->notification->push(_("Account link not found."), 'horde.error');
+            return $this->redirect($baseUrl . '/');
+        }
+
+        $remaining = $identity !== null
+            ? array_filter(
+                $this->identityLinkService->getLinksForIdentity($identity->id),
+                static fn($link): bool => $link->provider === $providerId,
+            )
+            : [];
+        if ($remaining === []) {
+            $this->tokenService->remove($userId, $providerId);
         }
 
         $this->notification->push(
@@ -452,6 +562,20 @@ class OAuthAccountController implements RequestHandlerInterface
         );
 
         return $this->redirect($baseUrl . '/');
+    }
+
+    private function resolveSessionIdentity(string $userId): ?Identity
+    {
+        $identity = $this->identityLinkService->resolveByUsername($userId);
+        if ($identity !== null) {
+            return $identity;
+        }
+
+        try {
+            return $this->identityRepository->get($userId);
+        } catch (IdentityNotFoundException) {
+            return null;
+        }
     }
 
     private function authorizeService(ServerRequestInterface $request, ?string $providerId): ResponseInterface
@@ -464,10 +588,34 @@ class OAuthAccountController implements RequestHandlerInterface
         }
 
         $body = $request->getParsedBody();
+        $body = is_array($body) ? $body : [];
         $purposeId = $body['purpose'] ?? '';
         $strategyStr = $body['strategy'] ?? 'isolated';
         $returnUrl = $body['return_url'] ?? $baseUrl . '/';
         $requestingApp = $body['requesting_app'] ?? null;
+        $serviceTypeId = $body['service_type_id'] ?? null;
+        $targetId = $body['target_id'] ?? null;
+        $accountId = $body['account_id'] ?? null;
+
+        if (is_string($serviceTypeId) && $serviceTypeId !== ''
+            && is_string($targetId) && $targetId !== ''
+        ) {
+            $result = $this->credentialManager->initiateForService(
+                userId: $userId,
+                serviceTypeId: $serviceTypeId,
+                targetId: $targetId,
+                accountId: is_string($accountId) && $accountId !== '' ? $accountId : null,
+                returnUrl: is_string($returnUrl) ? $returnUrl : $baseUrl . '/',
+                requestingApp: is_string($requestingApp) ? $requestingApp : null,
+            );
+
+            return match ($result->action) {
+                AcquisitionAction::Redirect => $this->redirect((string) $result->redirectUri),
+                AcquisitionAction::AlreadyExists => $this->redirect($baseUrl . '/'),
+                AcquisitionAction::ShowForm => $this->redirect($baseUrl . '/'),
+                AcquisitionAction::Unavailable => $this->redirect($baseUrl . '/'),
+            };
+        }
 
         if ($purposeId === '') {
             $this->notification->push(_("Purpose is required."), 'horde.error');
@@ -548,9 +696,21 @@ class OAuthAccountController implements RequestHandlerInterface
     {
         $userId = $request->getAttribute('HORDE_AUTHENTICATED_USER');
 
-        // Return JSON list of authorizations
-        // Implementation depends on requirements - for now return empty array
-        $authorizations = [];
+        $authorizations = array_map(
+            static function ($authorization): array {
+                $grant = $authorization->grant();
+
+                return [
+                    'provider_id' => $authorization->providerId(),
+                    'purpose' => $authorization->purpose()->identifier(),
+                    'target_key' => $authorization->serviceAccountKey()?->targetKey(),
+                    'account_id' => $authorization->serviceAccountKey()?->accountId(),
+                    'grant_id' => $grant->grantId(),
+                    'scopes' => $grant->grantedScopes()->toArray(),
+                ];
+            },
+            $this->serviceAuthorizationRepository->findAllForUser($userId),
+        );
 
         return $this->htmlResponse(json_encode($authorizations, JSON_THROW_ON_ERROR), 200)
             ->withHeader('Content-Type', 'application/json');
@@ -574,7 +734,12 @@ class OAuthAccountController implements RequestHandlerInterface
 
         try {
             $purpose = ServicePurpose::of($purposeId);
-            $this->serviceAuthService->revoke($userId, $providerId, $purpose);
+            $this->serviceAuthService->revoke(
+                $userId,
+                $providerId,
+                $purpose,
+                $this->accountKeyFromRequest($request),
+            );
             $this->notification->push(_("Authorization revoked."), 'horde.success');
         } catch (Throwable $e) {
             $this->notification->push(
@@ -609,6 +774,55 @@ class OAuthAccountController implements RequestHandlerInterface
         }
 
         return $this->redirect($baseUrl . '/');
+    }
+
+    private function revokePasswordCredential(
+        ServerRequestInterface $request,
+        ?string $providerId,
+    ): ResponseInterface {
+        $baseUrl = $this->getBaseUrl();
+        $userId = $request->getAttribute('HORDE_AUTHENTICATED_USER');
+        $route = $request->getAttribute('route') ?? [];
+        $purposeId = $route['purposeId'] ?? null;
+
+        if ($providerId === null || $purposeId === null) {
+            return $this->redirect($baseUrl . '/');
+        }
+
+        try {
+            $this->passwordService->revoke(
+                $userId,
+                $providerId,
+                ServicePurpose::of($purposeId),
+                $this->accountKeyFromRequest($request),
+            );
+            $this->notification->push(_("Password credential revoked."), 'horde.success');
+        } catch (Throwable $e) {
+            $this->notification->push(
+                sprintf(_("Failed to revoke password credential: %s"), $e->getMessage()),
+                'horde.error'
+            );
+        }
+
+        return $this->redirect($baseUrl . '/');
+    }
+
+    private function accountKeyFromRequest(ServerRequestInterface $request): ?ServiceAccountKey
+    {
+        $body = $request->getParsedBody();
+        if (!is_array($body)) {
+            return null;
+        }
+
+        $targetKey = $body['target_key'] ?? null;
+        $accountId = $body['account_id'] ?? null;
+        if (!is_string($targetKey) || $targetKey === ''
+            || !is_string($accountId) || $accountId === ''
+        ) {
+            return null;
+        }
+
+        return new ServiceAccountKey($targetKey, $accountId);
     }
 
     private function buildOAuth2Client(array $row): OAuth2Client

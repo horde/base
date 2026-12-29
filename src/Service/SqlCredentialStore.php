@@ -6,6 +6,7 @@ namespace Horde\Horde\Service;
 
 use Horde\Core\Service\CredentialStore;
 use Horde\Core\Service\PasswordCredential;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\Core\Service\ServicePurpose;
 use Horde\Db\Adapter;
 use Horde\Secret\EncryptedData;
@@ -28,11 +29,13 @@ class SqlCredentialStore implements CredentialStore
     public function find(
         string $userId,
         string $providerId,
-        ServicePurpose $purpose
+        ServicePurpose $purpose,
+        ?ServiceAccountKey $accountKey = null,
     ): ?PasswordCredential {
+        [$accountSql, $accountParams] = $this->accountCriteria($accountKey);
         $row = $this->db->selectOne(
-            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ? AND purpose_id = ?',
-            [$userId, $providerId, $purpose->identifier()]
+            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ? AND purpose_id = ? AND ' . $accountSql,
+            [$userId, $providerId, $purpose->identifier(), ...$accountParams]
         );
 
         return $row ? $this->hydrate($row) : null;
@@ -50,11 +53,15 @@ class SqlCredentialStore implements CredentialStore
 
     public function findAllForProvider(
         string $userId,
-        string $providerId
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
     ): array {
+        [$accountSql, $accountParams] = $accountKey === null
+            ? ['', []]
+            : $this->accountCriteria($accountKey);
         $rows = $this->db->selectAll(
-            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?',
-            [$userId, $providerId]
+            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?' . ($accountSql !== '' ? ' AND ' . $accountSql : ''),
+            [$userId, $providerId, ...$accountParams]
         );
 
         return array_map(fn($row) => $this->hydrate($row), $rows);
@@ -64,7 +71,8 @@ class SqlCredentialStore implements CredentialStore
         string $userId,
         string $providerId,
         ServicePurpose $purpose,
-        array|string $credential
+        array|string $credential,
+        ?ServiceAccountKey $accountKey = null,
     ): PasswordCredential {
         $credentialId = $this->generateId();
         $json = json_encode($credential, JSON_THROW_ON_ERROR);
@@ -73,8 +81,18 @@ class SqlCredentialStore implements CredentialStore
         $now = time();
 
         $this->db->insert(
-            'INSERT INTO ' . $this->table . ' (credential_id, user_uid, provider_id, purpose_id, credential_data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$credentialId, $userId, $providerId, $purpose->identifier(), $credentialData, $now, $now]
+            'INSERT INTO ' . $this->table . ' (credential_id, user_uid, provider_id, purpose_id, target_key, account_id, credential_data, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $credentialId,
+                $userId,
+                $providerId,
+                $purpose->identifier(),
+                $accountKey?->targetKey(),
+                $accountKey?->accountId(),
+                $credentialData,
+                $now,
+                $now,
+            ]
         );
 
         return new HordePasswordCredential(
@@ -84,7 +102,8 @@ class SqlCredentialStore implements CredentialStore
             $purpose,
             $credential,
             $now,
-            $now
+            $now,
+            $accountKey,
         );
     }
 
@@ -123,11 +142,18 @@ class SqlCredentialStore implements CredentialStore
         );
     }
 
-    public function deleteAll(string $userId, string $providerId): void
+    public function deleteAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): void
     {
+        [$accountSql, $accountParams] = $accountKey === null
+            ? ['', []]
+            : $this->accountCriteria($accountKey);
         $this->db->delete(
-            'DELETE FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?',
-            [$userId, $providerId]
+            'DELETE FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?' . ($accountSql !== '' ? ' AND ' . $accountSql : ''),
+            [$userId, $providerId, ...$accountParams]
         );
     }
 
@@ -150,8 +176,26 @@ class SqlCredentialStore implements CredentialStore
             $purpose,
             $data,
             (int) $row['created_at'],
-            (int) $row['updated_at']
+            (int) $row['updated_at'],
+            isset($row['target_key'], $row['account_id'])
+                && $row['target_key'] !== null
+                && $row['account_id'] !== null
+                ? new ServiceAccountKey($row['target_key'], $row['account_id'])
+                : null,
         );
+    }
+
+    /** @return array{0: string, 1: list<string>} */
+    private function accountCriteria(?ServiceAccountKey $accountKey): array
+    {
+        if ($accountKey === null) {
+            return ['target_key IS NULL AND account_id IS NULL', []];
+        }
+
+        return [
+            'target_key = ? AND account_id = ?',
+            [$accountKey->targetKey(), $accountKey->accountId()],
+        ];
     }
 
     private function generateId(): string

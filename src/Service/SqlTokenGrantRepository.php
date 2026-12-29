@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Horde\Horde\Service;
 
 use Horde\Core\Service\TokenGrant;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\Core\Service\TokenGrantRepository;
 use Horde\Db\Adapter;
 use Horde\OAuth\Client\ScopeSet;
@@ -21,11 +22,16 @@ class SqlTokenGrantRepository implements TokenGrantRepository
         private readonly string $table = 'horde_token_grants',
     ) {}
 
-    public function findShared(string $userId, string $providerId): ?TokenGrant
+    public function findShared(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): ?TokenGrant
     {
+        [$accountSql, $accountParams] = $this->accountCriteria($accountKey);
         $row = $this->db->selectOne(
-            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ? AND is_shared = 1',
-            [$userId, $providerId]
+            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ? AND is_shared = 1 AND ' . $accountSql,
+            [$userId, $providerId, ...$accountParams]
         );
 
         return $row ? $this->hydrate($row) : null;
@@ -41,11 +47,18 @@ class SqlTokenGrantRepository implements TokenGrantRepository
         return $row ? $this->hydrate($row) : null;
     }
 
-    public function findAll(string $userId, string $providerId): array
+    public function findAll(
+        string $userId,
+        string $providerId,
+        ?ServiceAccountKey $accountKey = null,
+    ): array
     {
+        [$accountSql, $accountParams] = $accountKey === null
+            ? ['', []]
+            : $this->accountCriteria($accountKey);
         $rows = $this->db->selectAll(
-            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?',
-            [$userId, $providerId]
+            'SELECT * FROM ' . $this->table . ' WHERE user_uid = ? AND provider_id = ?' . ($accountSql !== '' ? ' AND ' . $accountSql : ''),
+            [$userId, $providerId, ...$accountParams]
         );
 
         return array_map(fn($row) => $this->hydrate($row), $rows);
@@ -62,8 +75,19 @@ class SqlTokenGrantRepository implements TokenGrantRepository
         $now = time();
 
         $this->db->insert(
-            'INSERT INTO ' . $this->table . ' (grant_id, user_uid, provider_id, token_data, granted_scopes, is_shared, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [$grant->grantId(), $grant->userId(), $grant->providerId(), $tokenData, $grantedScopes, $isShared ? 1 : 0, $now, $now]
+            'INSERT INTO ' . $this->table . ' (grant_id, user_uid, provider_id, target_key, account_id, token_data, granted_scopes, is_shared, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
+                $grant->grantId(),
+                $grant->userId(),
+                $grant->providerId(),
+                $grant->serviceAccountKey()?->targetKey(),
+                $grant->serviceAccountKey()?->accountId(),
+                $tokenData,
+                $grantedScopes,
+                $isShared ? 1 : 0,
+                $now,
+                $now,
+            ]
         );
     }
 
@@ -109,6 +133,24 @@ class SqlTokenGrantRepository implements TokenGrantRepository
             grantedScopes: $grantedScopes,
             isShared: (bool) $row['is_shared'],
             repository: $this,
+            accountKey: isset($row['target_key'], $row['account_id'])
+                && $row['target_key'] !== null
+                && $row['account_id'] !== null
+                ? new ServiceAccountKey($row['target_key'], $row['account_id'])
+                : null,
         );
+    }
+
+    /** @return array{0: string, 1: list<string>} */
+    private function accountCriteria(?ServiceAccountKey $accountKey): array
+    {
+        if ($accountKey === null) {
+            return ['target_key IS NULL AND account_id IS NULL', []];
+        }
+
+        return [
+            'target_key = ? AND account_id = ?',
+            [$accountKey->targetKey(), $accountKey->accountId()],
+        ];
     }
 }

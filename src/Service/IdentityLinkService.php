@@ -88,6 +88,11 @@ class IdentityLinkService
         $this->linkRepo->deleteByProviderAndExternalId($provider, $externalId);
     }
 
+    public function unlinkLink(int $linkId): void
+    {
+        $this->linkRepo->delete($linkId);
+    }
+
     /** @return list<AuthLink> */
     public function getLinksForIdentity(string $identityId): array
     {

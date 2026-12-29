@@ -7,6 +7,7 @@ namespace Horde\Horde\Service;
 use Horde\Core\Service\Exception\OAuthTokenRefreshException;
 use Horde\Core\Service\ServiceNotAuthorizedException;
 use Horde\Core\Service\ServiceAuthorization;
+use Horde\Core\Service\ServiceAccountKey;
 use Horde\Core\Service\ServicePurpose;
 use Horde\Core\Service\TokenGrant;
 use Horde\OAuth\Client\ScopeSet;
@@ -20,6 +21,7 @@ class HordeServiceAuthorization implements ServiceAuthorization
         private readonly ServicePurpose $purpose,
         private readonly TokenGrant $grant,
         private readonly ScopeSet $requiredScopes,
+        private readonly ?ServiceAccountKey $accountKey = null,
     ) {}
 
     public function userId(): string
@@ -35,6 +37,11 @@ class HordeServiceAuthorization implements ServiceAuthorization
     public function purpose(): ServicePurpose
     {
         return $this->purpose;
+    }
+
+    public function serviceAccountKey(): ?ServiceAccountKey
+    {
+        return $this->accountKey;
     }
 
     public function grant(): TokenGrant

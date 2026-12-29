@@ -10,6 +10,7 @@ use Horde\Core\Service\ServiceAuthorizationService;
 use Horde\Core\Service\TokenGrantRepository;
 use Horde\Core\Uri\RouteUrlWriter;
 use Horde\Horde\Service\DefaultServiceAuthorizationService;
+use Horde\Horde\Service\EffectiveServiceUserResolver;
 use Horde\Injector\Injector;
 use Horde\OAuth\Client\OAuthFlowStore;
 use Psr\Http\Client\ClientInterface;
@@ -29,6 +30,7 @@ class ServiceAuthorizationServiceFactory
             requestFactory: $injector->getInstance(RequestFactoryInterface::class),
             streamFactory: $injector->getInstance(StreamFactoryInterface::class),
             urlWriter: $injector->getInstance(RouteUrlWriter::class),
+            userResolver: $injector->getInstance(EffectiveServiceUserResolver::class),
         );
     }
 }
