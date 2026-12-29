@@ -494,6 +494,66 @@ $mapper->buildRoute(uri: '/settings/oauth/disconnect/:providerId', name: 'Settin
     ->withMethods(['POST'])
     ->add();
 
+$mapper->buildRoute(uri: '/settings/oauth/authorize/:providerId', name: 'SettingsOAuthAuthorizeService')
+    ->withController(Settings\OAuthAccountController::class)
+    ->withDefaults(['action' => 'authorizeService'])
+    ->withMiddleware([
+        HordeCore::class,
+        ErrorFilter::class,
+        AuthHordeSession::class,
+        DemandAuthenticatedUser::class,
+    ])
+    ->withMethods(['POST'])
+    ->add();
+
+$mapper->buildRoute(uri: '/settings/oauth/authorizations', name: 'SettingsOAuthAuthorizations')
+    ->withController(Settings\OAuthAccountController::class)
+    ->withDefaults(['action' => 'listAuthorizations'])
+    ->withMiddleware([
+        HordeCore::class,
+        ErrorFilter::class,
+        AuthHordeSession::class,
+        DemandAuthenticatedUser::class,
+    ])
+    ->withMethods(['GET'])
+    ->add();
+
+$mapper->buildRoute(uri: '/settings/oauth/authorizations/:providerId/:purposeId/revoke', name: 'SettingsOAuthRevokeAuthorization')
+    ->withController(Settings\OAuthAccountController::class)
+    ->withDefaults(['action' => 'revokeAuthorization'])
+    ->withMiddleware([
+        HordeCore::class,
+        ErrorFilter::class,
+        AuthHordeSession::class,
+        DemandAuthenticatedUser::class,
+    ])
+    ->withMethods(['POST'])
+    ->add();
+
+$mapper->buildRoute(uri: '/settings/oauth/authorizations/:providerId/revoke-all', name: 'SettingsOAuthRevokeAllAuthorizations')
+    ->withController(Settings\OAuthAccountController::class)
+    ->withDefaults(['action' => 'revokeAllAuthorizations'])
+    ->withMiddleware([
+        HordeCore::class,
+        ErrorFilter::class,
+        AuthHordeSession::class,
+        DemandAuthenticatedUser::class,
+    ])
+    ->withMethods(['POST'])
+    ->add();
+
+$mapper->buildRoute(uri: '/settings/oauth/password/:providerId/:purposeId/revoke', name: 'SettingsOAuthRevokePasswordCredential')
+    ->withController(Settings\OAuthAccountController::class)
+    ->withDefaults(['action' => 'revokePasswordCredential'])
+    ->withMiddleware([
+        HordeCore::class,
+        ErrorFilter::class,
+        AuthHordeSession::class,
+        DemandAuthenticatedUser::class,
+    ])
+    ->withMethods(['POST'])
+    ->add();
+
 // OAuth2 Server Endpoints
 $mapper->buildRoute(uri: '/oauth2/authorize', name: 'OAuthAuthorize')
     ->withController(AuthorizationEndpoint::class)
