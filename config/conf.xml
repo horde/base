@@ -2745,6 +2745,37 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
     </case>
    </configswitch>
 
+   <configstring name="authorization_factory" desc="Password credential authorization service factory. Use Horde\Horde\Factory\PasswordServiceAuthorizationServiceFactory to enable Base password credential handling.">Horde\Horde\Factory\PasswordServiceAuthorizationServiceFactory</configstring>
+
+  </configsection>
+ </configtab>
+
+ <configtab name="service_credentials" desc="Service Credentials">
+  <configsection name="service_credentials">
+   <configheader>Unified Service Credential Access</configheader>
+   <configdescription>Configure the service that selects OAuth or password-shaped
+   credentials for applications.</configdescription>
+   <configstring name="manager_factory" desc="Unified service credential manager factory. Use Horde\Horde\Factory\ServiceCredentialManagerFactory to enable Base service credential access.">Horde\Horde\Factory\ServiceCredentialManagerFactory</configstring>
+  </configsection>
+ </configtab>
+
+ <configtab name="service_types" desc="Service Types">
+  <configsection name="service_types">
+   <configheader>Application Service Type Registry</configheader>
+   <configdescription>Configure the registry used to expose application
+   service capabilities and their concrete targets.</configdescription>
+   <configstring name="registry_factory" desc="Service type registry factory class. Leave empty to use an empty registry."></configstring>
+  </configsection>
+ </configtab>
+
+ <configtab name="oauth_service" desc="OAuth Service Authorization">
+  <configsection name="oauth_service">
+   <configheader>OAuth Service Authorization</configheader>
+   <configdescription>Configure the OAuth service authorization and token
+   persistence implementations used by applications.</configdescription>
+   <configstring name="authorization_factory" desc="Service authorization factory. Use Horde\Horde\Factory\ServiceAuthorizationServiceFactory.">Horde\Horde\Factory\ServiceAuthorizationServiceFactory</configstring>
+   <configstring name="authorization_repository_factory" desc="Service authorization repository factory. Use Horde\Horde\Factory\ServiceAuthorizationRepositoryFactory.">Horde\Horde\Factory\ServiceAuthorizationRepositoryFactory</configstring>
+   <configstring name="token_grant_repository_factory" desc="Token grant repository factory. Use Horde\Horde\Factory\TokenGrantRepositoryFactory.">Horde\Horde\Factory\TokenGrantRepositoryFactory</configstring>
   </configsection>
  </configtab>
 </configuration>

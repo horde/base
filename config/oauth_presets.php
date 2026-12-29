@@ -170,6 +170,7 @@ $backends['mastodon'] = [
     ],
     'notes' => 'Register an application at https://phpc.social/settings/applications. Replace the default Redirect URI (urn:ietf:wg:oauth:2.0:oob) with the callback URL shown below. Any Mastodon instance uses the same endpoint pattern.',
     'purposes' => [
+        'mastodon_profile' => 'read:accounts',
         'post' => 'read write',
     ],
 ];
