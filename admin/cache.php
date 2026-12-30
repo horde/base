@@ -15,6 +15,7 @@
  * @package   Horde
  */
 
+use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Uri\UriBuilderInterface;
 use Horde\Horde\HordeConfig;
 use Horde\Util\Variables;
@@ -24,10 +25,10 @@ Horde_Registry::appInit('horde', [
     'permission' => ['horde:administration:cache'],
 ]);
 
-$cache = $injector->getInstance('Horde_Cache');
+$cache = $injector->get(Horde_Cache::class);
 $config = $injector->get(HordeConfig::class);
-$uriBuilder = $injector->getInstance(UriBuilderInterface::class);
-$vars = $injector->getInstance(Variables::class);
+$uriBuilder = $injector->get(UriBuilderInterface::class);
+$vars = $injector->get(Variables::class);
 
 if ($vars->clearcache) {
     try {
@@ -73,7 +74,9 @@ $view = new Horde_View([
 $view->addHelper('Text');
 
 $view->action = $uriBuilder->withAppWebroot('horde')->withPart('admin/cache.php')->toHordeUrl();
-$view->driver = $injector->getInstance('Horde_Core_Factory_Cache')->getDriverName();
+$view->driver = $injector->get(Horde_Core_Factory_Cache::class)->getDriverName(
+    $injector->get(ConfigLoader::class)->load('horde')
+);
 
 $view->rw = $cache->testReadWrite();
 
