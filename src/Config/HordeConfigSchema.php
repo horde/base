@@ -47,6 +47,7 @@ use Horde\Core\Config\Metadata\FieldType;
 use Horde\Core\Config\Metadata\PropertyMetadata;
 use Horde\Core\Config\Schema\ConfigSchema;
 use Horde\Core\Config\Schema\ConfigSection;
+use Horde\Core\Factory\ServiceTypeRegistryFactory;
 
 final class HordeConfigSchema extends ConfigSchema
 {
@@ -97,6 +98,15 @@ final class HordeConfigSchema extends ConfigSchema
                 new ConfigSection('oauth_login', 'OAuth/OIDC login', [
                     new PropertyMetadata('enabled', FieldType::BOOLEAN, 'Enable OAuth/OIDC login', false, false),
                     new PropertyMetadata('show_connected_accounts', FieldType::BOOLEAN, 'Show connected accounts', false, true),
+                ]),
+                new ConfigSection('service_types', 'Application Service Type Registry', [
+                    new PropertyMetadata(
+                        name: 'registry_factory',
+                        type: FieldType::TEXT,
+                        description: 'Service type registry factory class. Empty or missing implies the ServiceTypeRegistryFactory.',
+                        required: false,
+                        default: ServiceTypeRegistryFactory::class,
+                    ),
                 ]),
             ]
         );

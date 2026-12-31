@@ -592,7 +592,7 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
        <values>
         <value>aprmd5</value>
         <value>crypt</value>
-        <value>crypt-blowfish</value>
+        <value aliases="bcrypt">crypt-blowfish</value>
         <value>crypt-des</value>
         <value>crypt-md5</value>
         <value>crypt-sha256</value>
@@ -603,8 +603,11 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
         <value>mysql</value>
         <value>plain</value>
         <value>sha</value>
+        <value>sha1</value>
+        <value>sha256</value>
         <value>smd5</value>
         <value>ssha</value>
+        <value>ssha256</value>
        </values>
       </configenum>
       <configboolean name="show_encryption" required="false" desc="Prepend the password algorithm to the password value?">false</configboolean>
@@ -1642,7 +1645,7 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
    </configdescription>
    <configswitch name="type" desc="What sessionhandler driver should we
    use?">Builtin
-    <case name="Builtin" desc="Use the default PHP session handler (file-based
+    <case name="Builtin" aliases="builtin" desc="Use the default PHP session handler (file-based
     by default)">
      <configdescription>
       If you have configured a custom session extension in php.ini (such as
@@ -1651,7 +1654,7 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
       settings settings will be deferred to.
      </configdescription>
     </case>
-    <case name="External" desc="Use your own custom session handler">
+    <case name="External" aliases="external" desc="Use your own custom session handler">
      <configsection name="params">
       <configstring name="open" desc="Your open() function"/>
       <configstring name="close" desc="Your close() function"/>
@@ -1661,13 +1664,13 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
       <configstring name="gc" desc="Your gc() function"/>
      </configsection>
     </case>
-    <case name="File" desc="Filesystem storage">
+    <case name="File" aliases="file" desc="Filesystem storage">
      <configsection name="params">
       <configstring name="path" desc="The path to save the session files
       in.">/tmp/</configstring>
      </configsection>
     </case>
-    <case name="HashTable" desc="Distributed Hash Table">
+    <case name="HashTable" aliases="hashtable" desc="Distributed Hash Table">
      <configsection name="params">
       <configswitch name="track" required="false" desc="Keep track of active
       session information? Tracking requires extra load to maintain.">false
@@ -1676,12 +1679,12 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
       </configswitch>
      </configsection>
     </case>
-    <case name="Nosql" desc="NoSQL Database">
+    <case name="Nosql" aliases="nosql" desc="NoSQL Database">
      <configsection name="params">
        <confignosql switchname="driverconfig" />
      </configsection>
     </case>
-    <case name="Sql" desc="SQL Database">
+    <case name="Sql" aliases="sql" desc="SQL Database">
      <configsection name="params">
       <configsql switchname="driverconfig">
        <configstring name="table" required="false" desc="The name of the
@@ -2764,7 +2767,7 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
    <configheader>Application Service Type Registry</configheader>
    <configdescription>Configure the registry used to expose application
    service capabilities and their concrete targets.</configdescription>
-   <configstring name="registry_factory" desc="Service type registry factory class. Leave empty to use an empty registry."></configstring>
+   <configstring name="registry_factory" required="false" desc="Service type registry factory class.">Horde\Core\Factory\ServiceTypeRegistryFactory</configstring>
   </configsection>
  </configtab>
 
