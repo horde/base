@@ -380,8 +380,6 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
      </configsection>
     </case>
 
-    <case name="imsp" desc="IMSP server authentication" />
-
     <case name="ipbasic" desc="IP based authentication">
      <configsection name="params">
       <configlist name="blocks" desc="A list of CIDR masks which are allowed
@@ -513,15 +511,6 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
       to unqualified user names"/>
       <configinteger name="timeout" required="false" desc="The timeout for
       receiving replies from the server (in seconds) [3]"/>
-     </configsection>
-    </case>
-
-    <case name="peclsasl" desc="SASL authentication">
-     <configsection name="params">
-      <configstring name="app" desc="The name of the authenticating
-      application">horde</configstring>
-      <configstring name="service" desc="The name of the SASL service to use
-      when authenticating">php</configstring>
      </configsection>
     </case>
 
@@ -1063,7 +1052,6 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
       </configsection>
      </case>
      <case name="Session" desc="PHP Sessions"/>
-     <case name="Imsp" desc="IMSP Server" />
    </configswitch>
   </configsection>
  </configtab>
@@ -1612,7 +1600,7 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
         <configboolean name="username_auth" required="false" desc="If
         authenticated, use the Horde authentication
         username?">true</configboolean>
-        <configstring name="password" required="false" desc="The master
+        <configpassword name="password" required="false" desc="The master
         password to use for SMTP auth. Will be used if password_auth is false
         OR for unauthenticated Horde accesses."/>
         <configboolean name="password_auth" required="false" desc="If
@@ -2035,14 +2023,14 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
  <configtab name="api" desc="API Keys">
   <configsection name="api">
    <configheader>API Keys Settings</configheader>
-   <configstring name="googlemaps" desc="Google Maps API Key"
+   <configpassword name="googlemaps" desc="Google Maps API Key"
    required="false"/>
-   <configstring name="googlesafebrowsing" desc="Google Safe Browsing API Key"
+   <configpassword name="googlesafebrowsing" desc="Google Safe Browsing API Key"
    required="false"/>
-   <configstring name="googlesearch" desc="Google AJAX Search API Key"
+   <configpassword name="googlesearch" desc="Google AJAX Search API Key"
    required="false"/>
-   <configstring name="bing" desc="Bing Maps API Key" required="false" />
-   <configstring name="geonames" desc="Geonames.org API Key" required="false" />
+   <configpassword name="bing" desc="Bing Maps API Key" required="false" />
+   <configpassword name="geonames" desc="Geonames.org API Key" required="false" />
   </configsection>
   <configsection name="facebook">
    <configheader>Facebook Integration Settings</configheader>
@@ -2173,43 +2161,6 @@ cookie policy. See session configuration options.">$_SERVER['SERVER_NAME'] ?? $_
          <value desc="Time-based">TimeBased</value>
       </values>
     </configenum>
-    </case>
-   </configswitch>
-  </configsection>
- </configtab>
-
- <configtab name="imsp" desc="IMSP Server">
-  <configsection name="imsp">
-   <configheader>IMSP Server Settings</configheader>
-   <configdescription>If you plan to use any of Horde's IMSP server support,
-   enable this option and configure the server settings below.  Note that you
-   must still configure/enable specific IMSP support in the appropriate
-   section.</configdescription>
-   <configswitch name="enabled">false
-    <case name="false" desc="Disabled" />
-    <case name="true" desc="Enabled">
-     <configheader>IMSP Server Settings</configheader>
-     <configstring name="server" desc="Server Address:">localhost</configstring>
-     <configstring name="port" desc="Server port:">406</configstring>
-     <configswitch name="auth_method" desc="The authentication method to
-     use">Plaintext
-      <case name="Plaintext" desc="Plaintext" />
-      <case name="CramMd5" desc="CRAM-MD5" />
-      <case name="Imtest" desc="Cyrus imtest">
-       <configstring name="socket" desc="Path to the directory that will hold
-       the socket. (The socket will be named 'imsp_username.sck').">
-       /tmp/</configstring>
-       <configstring name="command" desc="Path to imtest binary">
-       /cyrus/usr/cyrus/bin/imtest</configstring>
-       <configenum name="auth_mechanism" description="What authentication
-       method do you want to use with the imtest utility?">
-        <values>
-         <value desc="Plaintext (LOGIN)">LOGIN</value>
-         <value desc="GSSAPI">gssapi</value>
-        </values>
-       </configenum>
-      </case>
-     </configswitch>
     </case>
    </configswitch>
   </configsection>
