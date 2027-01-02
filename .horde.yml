@@ -69,6 +69,7 @@ dependencies:
       horde/autoloader: ^3.0.0
       horde/browser: ^3.0.0
       horde/core: ^3.2.0
+      horde/phpconfigfile: ^1
       horde/cache: ^3.0.0
       horde/date: ^3.0.0
       horde/exception: ^3.0.1
