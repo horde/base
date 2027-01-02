@@ -38,6 +38,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Admin MCP endpoint controller.
@@ -100,19 +102,24 @@ class AdminMcpController implements RequestHandlerInterface
         // App owned types discovery.
         (new AppResourceProviderScanner($this->applicationService, $this->injector))->registerInto($registry);
 
+        $editor = $this->injector->get(ConfigFileEditor::class);
+        $repository = $this->injector->get(DriverRepository::class);
+        $schemaActivator = new SchemaConfigActivator(
+            $this->injector->get(\Horde_Registry::class),
+            $this->injector,
+        );
+
         $provider = new CompositeApiProvider([
             $registry,
             new ConfigAdminProvider(
-                $this->injector->get(ConfigFileEditor::class),
-                $this->injector->get(DriverRepository::class),
-                new HordeConfigSchema($this->injector->get(DriverRepository::class)),
+                $editor,
+                $repository,
+                new HordeConfigSchema($repository),
                 new LegacyConfigActivator($this->injector->get(\Horde_Registry::class)),
-                new SchemaConfigActivator(
-                    $this->injector->get(\Horde_Registry::class),
-                    $this->injector,
-                ),
+                $schemaActivator,
                 new HordeConfigOptionProvider($this->injector->get(\Horde_Registry::class)),
             ),
+            ...$this->appConfigProviders($editor, $repository, $schemaActivator),
         ]);
 
         $server = new McpServer(
@@ -135,6 +142,36 @@ class AdminMcpController implements RequestHandlerInterface
             ->withAttribute('auth_permissions', []);
 
         return $server->getHandler()->handle($authorized);
+    }
+
+    /**
+     * Config tools for each active app which ships a configuration schema.
+     *
+     * @return list<ConfigAdminProvider>
+     */
+    private function appConfigProviders(
+        ConfigFileEditor $editor,
+        DriverRepository $repository,
+        SchemaConfigActivator $schemas,
+    ): array {
+        $providers = [];
+        foreach ($this->applicationService->listApplications() as $app) {
+            $name = (string) ($app['name'] ?? '');
+            if (empty($app['active']) || $name === 'horde' || !ctype_alnum($name)) {
+                continue;
+            }
+            try {
+                if ($schemas->supports($name)) {
+                    $providers[] = new ConfigAdminProvider($editor, $repository, $schemas->schema($name), app: $name);
+                }
+            } catch (Throwable $e) {
+                // A broken app must not take the other tools down with it
+                $this->injector->get(LoggerInterface::class)->warning(
+                    "No configuration tools for app {$name}: {$e->getMessage()}"
+                );
+            }
+        }
+        return $providers;
     }
 
     /**
