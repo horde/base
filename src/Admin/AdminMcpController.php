@@ -18,6 +18,7 @@ use Horde\Core\Admin\ConfigAdminProvider;
 use Horde\Core\Config\ConfigFileEditor;
 use Horde\Core\Config\Driver\DriverRepository;
 use Horde\Horde\Config\HordeConfigSchema;
+use Horde\Horde\Config\HordeConfigOptionProvider;
 use Horde\Core\Auth\AuthService;
 use Horde\Core\Config\ConfigLoader;
 use Horde\Core\Config\LegacyConfigActivator;
@@ -110,6 +111,7 @@ class AdminMcpController implements RequestHandlerInterface
                     $this->injector->get(\Horde_Registry::class),
                     $this->injector,
                 ),
+                new HordeConfigOptionProvider($this->injector->get(\Horde_Registry::class)),
             ),
         ]);
 
